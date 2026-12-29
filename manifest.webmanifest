@@ -1,0 +1,17 @@
+{
+  "name": "SEMEL - Ensaios Locais",
+  "short_name": "SEMEL",
+  "description": "Sistema Estatístico Musical de Ensaios Locais",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#033D60",
+  "theme_color": "#033D60",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SEMEL</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Sistema Estatístico Musical de Ensaios Locais">
+<meta name="theme-color" content="#033D60">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icone-apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEMEL">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section id="login"><form id="fl" class="card">
+  <div class="cab"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="l" d="M31 14C31 7 17.5 7.5 17.5 16.5C17.5 24 30.5 24 30.5 31.5C30.5 40.5 17 41 17 34"/><circle class="b" cx="30.600" cy="14.5" r="3.400"/><circle class="b" cx="17.400" cy="33.5" r="3.400"/></svg><div><h1>SEMEL</h1><p>Sistema Estatístico Musical de Ensaios Locais</p></div></div>
+  <label><span>Usuário</span><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+  <label><span>Senha</span><input id="s" name="password" type="password" autocomplete="current-password"></label>
+  <p id="el" class="erro" role="alert" hidden></p>
+  <button class="p" id="be">Entrar</button></form>
+</section>
+
+<div id="app" hidden>
+ <header><div class="wrap"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="l" d="M31 14C31 7 17.5 7.5 17.5 16.5C17.5 24 30.5 24 30.5 31.5C30.5 40.5 17 41 17 34"/><circle class="b" cx="30.600" cy="14.5" r="3.400"/><circle class="b" cx="17.400" cy="33.5" r="3.400"/></svg><b>SEMEL</b><button class="ico" id="bm" aria-label="Abrir menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header>
+ <main class="wrap" id="novo">
+  <div id="feito" class="card" hidden role="status"></div>
+  <form id="fe" novalidate><h1 id="tf">Registrar Ensaio</h1>
+   <p id="ra" role="status" hidden>Rascunho recuperado<i class="pt"></i><button type="button" id="rd">Descartar</button></p>
+   <div id="cw"><button type="button" id="cong" class="card"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10M2.5 20h19M9.5 20v-6h5v6"/></svg></i><span><small>CONGREGAÇÃO</small><em id="cn" style="font-style:normal"></em></span><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+   <div id="campos"></div>
+   <section class="card fim"><label><span>Encarregados que Regeram o Ensaio</span><input id="enc" maxlength="200" autocomplete="off" placeholder="Um ou mais nomes"></label><label><span>Observações</span><textarea id="obs" rows="4" maxlength="1000" placeholder="Se você registrou instrumentos em Outros, discrimine aqui quais são."></textarea></label><label><span>Data do Ensaio</span><input type="date" id="data"></label><div role="group" aria-labelledby="rt"><span id="rt" class="rot">Tipo de Evento</span><div class="seg" id="tipo"><button type="button" data-t="Ensaio Local">Ensaio Local</button><button type="button" data-t="Ensaio Extra">Ensaio Extra</button></div></div><p id="erro" class="erro" role="alert" hidden></p></section></form>
+ </main>
+ <div id="barra"><div class="wrap"><p id="tt" class="meta"></p><span class="ab"><button class="t" id="bc" hidden>Cancelar</button><button class="p vd" id="bs" form="fe">Salvar</button></span></div></div>
+ <main class="wrap" id="hist" hidden><div class="topoh"><h1>Relatórios</h1><button class="o" id="bf"></button></div><p class="m2" id="resumo"></p><div id="regs"></div></main>
+</div>
+
+<dialog id="mn" aria-label="Menu"><div class="cm"><span class="us"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M5 20c.6-3.800 3.400-5.5 7-5.5s6.400 1.700 7 5.5"/></svg></i><span id="quem"></span></span><button class="ico" id="fm" aria-label="Fechar menu"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <nav><button data-v="novo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar</button><button data-v="hist"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v5l3.5 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>Relatórios</button><hr><button id="tema"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span id="tt2"></span></button><button id="inst" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>Instalar App</button><button id="sair"><svg class="ic" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Sair</button></nav></dialog>
+<dialog id="sh"><div id="sc"></div></dialog>
+<dialog id="dlg"><div class="topo"><h2>Relatório</h2><button class="o" id="bed">Editar</button><button class="pdf" id="bpdf">Gerar PDF</button><button class="ico" id="fechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="rel"></div></dialog>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="config.js"></script>
+<script src="logo-ccb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
