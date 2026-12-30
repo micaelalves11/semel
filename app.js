@@ -49,9 +49,12 @@ async function atualiza(){const v=versao;if(lendo==v)return;lendo=v;try{const r=
 let tav;function avisa(t){let a=$('av');if(!a){a=document.createElement('div');a.id='av';a.setAttribute('role','status');document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(tav);tav=setTimeout(()=>a.hidden=true,5000)}
 
 /* login */
+// olho: mostra ou esconde a senha. Ao entrar, ela volta a ficar escondida
+function verSenha(x){$('s').type=x?'text':'password';$('vs').classList.toggle('vendo',x);$('vs').setAttribute('aria-label',x?'Esconder senha':'Mostrar senha')}
+$('vs').onclick=()=>{verSenha($('s').type=='password');const s=$('s'),n=s.value.length;s.focus();try{s.setSelectionRange(n,n)}catch{}};
 $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s').value;$('el').hidden=true;
  if(!u||!s){$('el').textContent='Preencha o usuário e a senha.';$('el').hidden=false;return}
- $('be').disabled=true;$('be').textContent='Entrando...';
+ verSenha(false);$('be').disabled=true;$('be').textContent='Entrando...';
  try{const r=await chama('entrar',{usuario:u,senha:s,rapido:true});store.set('token',r.token);recebe(r);$('s').value='';entra();if(!r.ensaios)atualiza()}
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
