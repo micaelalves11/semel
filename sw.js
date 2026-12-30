@@ -1,7 +1,7 @@
 // Guarda os arquivos do site para ele abrir rápido e também sem internet.
 // Os dados da planilha não passam por aqui.
-const CACHE = 'semel-2';
-const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
+const CACHE = 'semel-6';
+const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'personalizado.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'icons/icone-192.png'];
 
 self.addEventListener('install', e => {
