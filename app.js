@@ -97,10 +97,10 @@ function limpa(){ed=null;$('ra').hidden=true;poeTp('Ensaio Local');$('tf').textC
 const erra=t=>{$('erro').textContent=t;$('erro').hidden=false;$('erro').scrollIntoView({block:'center'})};
 function trava(x){$('fe').inert=x;$('bs').disabled=$('bc').disabled=$('bm').disabled=x;$('bs').textContent=x?'Salvando...':'Salvar'}
 $('fe').onsubmit=e=>{e.preventDefault();if($('bs').disabled)return;const i=IG.find(x=>x[0]==cg),d=$('data').value;
- const m=!i?['Selecione a congregação.','cong']:!soma(CAMPOS.map(qt))?[temMus(tp)?'Preencha a quantidade de pelo menos um instrumento.':'Preencha a quantidade de organistas.','n'+CAMPOS.findIndex(vale)]:!$('enc').value.trim()?['Informe quem regeu o ensaio.','enc']:qt('Outros')&&!$('obs').value.trim()?['Você registrou instrumentos em Outros. Escreva nas observações quais são.','obs']:!d?['Informe a data do ensaio.','data']:d>hoje()?['A data do ensaio não pode ser futura.','data']:REG.some(r=>r.id!=ed?.id&&r.ig[0]==i[0]&&r.data==d&&r.tipo==tp)?[`Já existe um ${tp} desta congregação nesta data.`,'data']:0;
+ const m=!i?['Selecione a congregação.','cong']:!soma(CAMPOS.map(qt))?[temMus(tp)?'Preencha a quantidade de pelo menos um instrumento.':'Preencha a quantidade de organistas.','n'+CAMPOS.findIndex(vale)]:!$('enc').value.trim()?['Informe quem fez o atendimento do ensaio.','enc']:qt('Outros')&&!$('obs').value.trim()?['Você registrou instrumentos em Outros. Escreva nas observações quais são.','obs']:!d?['Informe a data do ensaio.','data']:d>hoje()?['A data do ensaio não pode ser futura.','data']:REG.some(r=>r.id!=ed?.id&&r.ig[0]==i[0]&&r.data==d&&r.tipo==tp)?[`Já existe um ${tp} desta congregação nesta data.`,'data']:0;
  if(m){erra(m[0]);$(m[1]).focus({preventScroll:!/^n\d/.test(m[1])&&m[1]!='cong'});return}$('erro').hidden=true;resumo(i,d)};
 function resumo(i,d){const m=soma(INST.map(qt)),o=qt('Organistas');
- $('sc').innerHTML=`<div class="sh"><h2>${ed?'Confirmar Alterações':'Confirmar Envio'}</h2></div><dl class="res">${[['Congregação',i[0]],['Data do Ensaio',ext(d)],['Serviço',tp],['Encarregados',$('enc').value.trim()],...(temMus(tp)?[['Músicos',m]]:[]),...(temOrg(tp)?[['Organistas',o]]:[]),...(famDe(tp)?[]:[['Total Geral',m+o]])].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><button class="p vd" id="ok">Confirmar e Enviar</button><button class="t cheio" id="rev">Voltar e Revisar</button>`;
+ $('sc').innerHTML=`<div class="sh"><h2>${ed?'Confirmar Alterações':'Confirmar Envio'}</h2></div><dl class="res">${[['Congregação',i[0]],['Data do Ensaio',ext(d)],['Serviço',tp],['Atendimento',$('enc').value.trim()],...(temMus(tp)?[['Músicos',m]]:[]),...(temOrg(tp)?[['Organistas',o]]:[]),...(famDe(tp)?[]:[['Total Geral',m+o]])].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><button class="p vd" id="ok">Confirmar e Enviar</button><button class="t cheio" id="rev">Voltar e Revisar</button>`;
  $('rev').onclick=()=>fecha('sh');$('ok').onclick=()=>{fecha('sh');envia(i,d)};mostraD('sh')}
 async function envia(i,d){if($('bs').disabled)return;
  const era=ed,v=versao,real={};INST.forEach((n,k)=>real[IDS[k]]=qt(n));
@@ -164,7 +164,7 @@ const sit=(real,id)=>id==null?'':real>id*1.05+1e-9?'acima':real<id*.95-1e-9?'aba
 const pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%', LEG=[['acima','Acima do Ideal'],['abaixo','Abaixo do Ideal'],['ok','Dentro do Ideal (Até 5%)']];
 const num=x=>x==null?'-':String(x).replace('.',',');
 const ext=d=>`${+d.slice(8)} de ${MES[d.slice(5,7)-1]} de ${d.slice(0,4)}`;
-const info=r=>[['Data',ext(r.data)],['Serviço',r.tipo],...(temMus(r.tipo)||r.mus?[['Total de Músicos',r.mus]]:[]),...(temOrg(r.tipo)||r.org?[['Total de Organistas',r.org]]:[]),...(famDe(r.tipo)&&!(r.mus&&r.org)?[]:[['Total Geral',r.geral]]),['Regência',r.enc]];
+const info=r=>[['Data',ext(r.data)],['Serviço',r.tipo],...(temMus(r.tipo)||r.mus?[['Total de Músicos',r.mus]]:[]),...(temOrg(r.tipo)||r.org?[['Total de Organistas',r.org]]:[]),...(famDe(r.tipo)&&!(r.mus&&r.org)?[]:[['Total Geral',r.geral]]),['Atendimento',r.enc]];
 root.style.setProperty('--ccb',`url(${CCB})`);
 // ideal de cada familia, sobre o total de musicos
 const META={Cordas:.5,Madeiras:.25,Metais:.25,Outros:0},d1=x=>Math.round(x*10)/10,metaF=(f,r)=>famDe(r.tipo)==f.n?r.mus:famDe(r.tipo)?0:Math.round(META[f.n]*r.mus);
