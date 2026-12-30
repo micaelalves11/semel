@@ -200,6 +200,10 @@ function folha(titulo,sub){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=16
  f.fim=()=>{const n=d.getNumberOfPages(),ag=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});for(let i=1;i<=n;i++){d.setPage(i);S(8,AZUL).text('SEMEL. Gerado em '+ag,L,291);d.text(`Página ${i} de ${n}`,194,291,{align:'right'})}return d};
  return f}
 function fazPDF(r){const f=folha(ccb(r.ig[0]),onde(r)),y=f.instr(r,f.dados(info(r),37));f.quadro('Observações',r.obs||'Nenhuma observação registrada.',y+6);return f.fim()}
+// aviso de versao nova: ao tocar, reabre na mesma tela. O que estava preenchido volta pelo rascunho
+function novidade(){$('nov').hidden=false}
+const telaAgora=()=>$('app').hidden?'':['hist','per','lix'].find(k=>!$(k).hidden)||'novo';
+$('novb').onclick=()=>{if($('bs').disabled||ocupado)return;try{sessionStorage.setItem('semel-volta',telaAgora()||'login')}catch{}$('novb').disabled=true;$('novb').textContent='Atualizando...';location.reload()};
 // o gerador de PDF e pesado: carrega depois que a tela ja abriu
 let libs;const carregaPDF=()=>libs??=['vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js'].reduce((p,u)=>p.then(()=>new Promise((ok,nao)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=nao;document.head.append(s)})),Promise.resolve()).catch(e=>{libs=null;throw e});
 setTimeout(()=>carregaPDF().catch(()=>{}),1500);
@@ -216,8 +220,16 @@ async function entrega(doc,n){const arq=new File([doc.output('blob')],n,{type:'a
 /* instalar como app */
 let convite;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{fecha('mn');convite?.prompt();convite=null;$('inst').hidden=true};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker,tinha=!!sw.controller;let ultima=0;
+ sw.register('sw.js').catch(()=>{});
+ // trocou o proprio sw.js: a pagina aberta ainda e a antiga
+ sw.addEventListener('controllerchange',()=>{if(tinha)novidade()});
+ const confere=async()=>{if(document.hidden||!navigator.onLine||Date.now()-ultima<60000)return;ultima=Date.now();const r=await sw.ready.catch(()=>null);if(!r?.active)return;r.update().catch(()=>{});const c=new MessageChannel;c.port1.onmessage=e=>{if(e.data)novidade()};r.active.postMessage('confere',[c.port2])};
+ // ao abrir, ao voltar para o app e a cada 10 minutos com ele aberto
+ setTimeout(confere,2500);document.addEventListener('visibilitychange',confere);setInterval(confere,600000)}
+// ao voltar para o app depois de um tempo, busca tambem os ensaios novos
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden&&Date.now()-lidoEm>300000)atualiza()});
 
 /* abertura: quem ja entrou volta direto, mesmo sem internet, e os dados sao atualizados em seguida */
-if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');REG=JSON.parse(store.get('reg')||'[]');LIX=JSON.parse(store.get('lix')||'[]');INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';entra();atualiza()}
+if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');REG=JSON.parse(store.get('reg')||'[]');LIX=JSON.parse(store.get('lix')||'[]');INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra();if(['hist','lix','per'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
 else $('u').value=store.get('usuario')||'';
