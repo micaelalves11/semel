@@ -15,7 +15,12 @@ function desceP(){for(const k of['set','igr']){const o=opsP(k);P[k]=P[k].filter(
 // de baixo para cima: a congregacao define o setor, e o setor define a regional
 function sobeP(k){if(k=='igr'&&P.igr.length){const l=IG.filter(i=>P.igr.includes(i[0]));P.set=unicos(l.map(i=>i[1]));P.reg=unicos(l.map(i=>i[2]))}
  if(k=='set'&&P.set.length)P.reg=unicos(IG.filter(i=>dentro(i,['reg','set'])).map(i=>i[2]))}
-function limpaP(){P={tit:'',de:'',ate:'',reg:[],set:[],igr:[],tip:[]};for(const k of['tit','de','ate'])$('p-'+k).value='';$('p-erro').hidden=true}
+// partes do relatorio que a pessoa pode desligar. Fica guardado so o que foi desligado (P.fora)
+const PARTES=[['num','Médias e totais','Músicos, organistas e total geral'],['ext','Maior e menor Ensaio','Com a data e a congregação'],['evo','Gráfico de evolução','Músicos e organistas ao longo do tempo'],['fam','Gráfico das famílias','Porcentagem de cada família'],['ide','Comparação com o ideal','Quantidade real e ideal de cada família'],['fal','Falta e excesso','Instrumentos mais longe do ideal'],['aus','Instrumentos ausentes','Os que não vieram ou vieram pouco'],['inst','Lista de instrumentos','Total, média, maior, menor e presença'],['rank','Ranking de congregações','Da maior para a menor média'],['sem','Congregações sem Ensaio','As que não têm registro no período'],['tab','Tabelas de totais','Por tipo de Ensaio ou por ano']],mostrarP=k=>!P.fora.includes(k);
+$('p-partes').innerHTML=PARTES.map(([k,t,o])=>`<button type="button" class="chv" role="switch" data-p="${k}"><span>${t}<small>${o}</small></span><i></i></button>`).join('');
+const pintaPartes=()=>$('p-partes').querySelectorAll('.chv').forEach(b=>b.setAttribute('aria-checked',mostrarP(b.dataset.p)));
+$('p-partes').onclick=e=>{const b=e.target.closest('.chv');if(!b)return;const k=b.dataset.p;P.fora=mostrarP(k)?[...P.fora,k]:P.fora.filter(x=>x!=k);$('p-erro').hidden=true;pintaPartes()};
+function limpaP(){P={tit:'',de:'',ate:'',reg:[],set:[],igr:[],tip:[],fora:[]};pintaPartes();for(const k of['tit','de','ate'])$('p-'+k).value='';$('p-erro').hidden=true}
 function telaP(){listaSalvos();
  $('p-filtros').innerHTML=PF.map(([k,t,todos])=>{const o=opsP(k),so=k!='tip'&&unicos(IG.map(i=>i[PF.find(f=>f[0]==k)[3]])).length==1;return`<div class="fi"><div><h3>${t}</h3><p>${esc(so?o[0]:P[k].join(', ')||todos+(k=='igr'&&P.set.length?P.set.length>1?' dos Setores':' do Setor':''))}</p></div>${so?'':`<button type="button" class="o" id="ps-${k}" data-k="${k}" aria-label="Selecionar ${t}">Selecionar</button>`}</div>`}).join('');
  const n=REG.filter(passaP).length;$('p-n').textContent=!REG.length&&!lidoEm?'Carregando...':n?pl(n,'Ensaio','Ensaios'):'Nenhum Ensaio'}
@@ -31,7 +36,7 @@ function escolheP(k){const ls=opsP(k),[,t,todos]=PF.find(f=>f[0]==k),tem=v=>P[k]
  $('sc').querySelectorAll('.op').forEach(o=>o.onclick=()=>{const v=o.dataset.o;P[k]=o.dataset.t?[]:um?[v]:tem(v)?P[k].filter(x=>x!=v):[...P[k],v];if(k=='reg'||k=='set')desceP();sobeP(k);$('p-erro').hidden=true;marca();telaP();if(um)fecha('sh')});mostraD('sh')}
 
 /* salvos: so entra o que a pessoa manda salvar. Ficam guardadas as escolhas, e o relatorio abre com os numeros do momento */
-const cfgP=()=>({tit:P.tit,de:P.de,ate:P.ate,reg:[...P.reg],set:[...P.set],igr:[...P.igr],tip:[...P.tip]}),igual=c=>JSON.stringify([c.tit,c.de,c.ate,...['reg','set','igr','tip'].map(k=>[...c[k]].sort())]),
+const cfgP=()=>({tit:P.tit,de:P.de,ate:P.ate,reg:[...P.reg],set:[...P.set],igr:[...P.igr],tip:[...P.tip],fora:[...P.fora]}),igual=c=>JSON.stringify([c.tit,c.de,c.ate,...['reg','set','igr','tip','fora'].map(k=>[...c[k]||[]].sort())]),
  guardaSal=()=>{SAL.sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));listaSalvos()};
 const jaSalvo=c=>SAL.some(x=>igual(x.c)==igual(c));
 function pintaSalvar(){const s=jaSalvo(atual.cfg);$('bsal').textContent=s?'Salvo':'Salvar';$('bsal').disabled=s}
@@ -39,7 +44,7 @@ $('bsal').onclick=()=>{guardaP(atual.cfg);pintaSalvar();avisa('Relatório salvo.
 function guardaP(c){const ja=SAL.find(x=>igual(x.c)==igual(c)),x=ja||{id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),c};x.em=Date.now();x.novo=1;if(!ja)SAL.push(x);guardaSal();enviaSalvos()}
 let enviando=false;
 async function enviaSalvos(){if(enviando)return;enviando=true;try{for(const x of SAL.filter(x=>x.novo)){const em=x.em;await chama('guardar',{item:{id:x.id,em,c:x.c}});const y=SAL.find(z=>z.id==x.id);if(y&&y.em==em){delete y.novo;store.set('sal',JSON.stringify(SAL))}}}catch{/* sem internet: tenta de novo na proxima leitura */}enviando=false}
-function poeP(c){limpaP();Object.assign(P,JSON.parse(JSON.stringify(c)));for(const k of['tit','de','ate'])$('p-'+k).value=P[k]||''}
+function poeP(c){limpaP();Object.assign(P,JSON.parse(JSON.stringify(c)));pintaPartes();for(const k of['tit','de','ate'])$('p-'+k).value=P[k]||''}
 function editaP(x){fecha('dlg');poeP(x.cfg);aba('n');telaP();scrollTo(0,0)}
 // quem gerou: mostra as escolhas em uma linha curta
 const descP=c=>[c.igr.length?c.igr.length>2?pl(c.igr.length,'Congregação','Congregações'):c.igr.map(ccb).join(', '):c.set.length?c.set.map(s=>rot2('Setor',s)).join(', '):c.reg.length?c.reg.map(r=>rot2('Regional',r)).join(', '):'Todas as Congregações',c.tip.join(', ')].filter(Boolean).join(', '),
@@ -67,32 +72,95 @@ function lugarP(){const alvo=alvoP();
  if(regs.size==1){const r=[...regs][0];if(r&&cheio('r|'+r)&&n(r,i=>i[2]==r)&&IG.filter(i=>i[2]==r).length==alvo.length&&sets.length>1)return{curto:rot2('Regional',r),longo:rot2('Regional',r)+' (Todas)',alvo}}
  if(sets.every(s=>s[0]!='|'&&cheio('s|'+s)&&n(s,i=>i[1]+'|'+i[2]==s))){const ns=sets.map(s=>rot2('Setor',s.split('|')[0]));return{curto:ns.length<3?ns.join(' e '):pl(ns.length,'Setor','Setores'),longo:ns.map(x=>x+' (Todas)').join(', '),alvo}}
  return{curto:pl(alvo.length,'Congregação','Congregações'),longo:alvo.map(i=>ccb(i[0])).join(', '),alvo}}
+// numeros da orquestra. Ensaio de uma familia so ficaria torto na conta do equilibrio: entra apenas quando nao ha outro
+const mediaDe=(l,f)=>soma(l.map(f))/l.length;
+function analisa(l,alvo,uma){const cheios=l.filter(r=>!famDe(r.tipo)),b=cheios.length?cheios:l,n=b.length,tm=total(b,'mus'),nome=g=>g.length>1?g.join(' e '):g[0],
+  nota=b.length<l.length?`Conta só os ensaios com a orquestra completa: ${n} de ${l.length}.`:'',a={n,nota},onde=r=>`${uma?'':ccb(r.ig[0])+', '}${br(r.data)}`;
+ if(n>1){const o=[...b].sort((x,y)=>y.geral-x.geral);if(o[0].geral!=o[n-1].geral)a.extremos=[['Maior Ensaio',o[0].geral,onde(o[0])],['Menor Ensaio',o[n-1].geral,onde(o[n-1])]]}
+ // evolucao: ensaio a ensaio para uma congregacao com poucos; senao, a media de cada mes
+ const porMes=n>16||new Set(b.map(r=>r.ig[0])).size>1,g={};for(const r of b)(g[porMes?r.data.slice(0,7):r.data]??=[]).push(r);
+ const ks=Object.keys(g).sort();if(ks.length>1){const anos=new Set(ks.map(k=>k.slice(0,4))).size>1;
+  a.evo={porMes,mus:b.some(r=>r.mus),org:b.some(r=>r.org),p:ks.map(k=>({x:porMes?+k.slice(0,4)*12+ +k.slice(5):Date.parse(k)/864e5,mus:media(g[k],'mus'),org:media(g[k],'org'),cur:porMes?MES[k.slice(5)-1].slice(0,3)+(anos?'/'+k.slice(2,4):''):br(k).slice(0,anos?10:5).replace(/\/20(..)$/,'/$1'),lon:porMes?`${MES[k.slice(5)-1]} de ${k.slice(0,4)}`:br(k)}))}}
+ if(tm){const linha=(nm,f)=>{const v=b.map(f);return[nm,dec(soma(v)),dec(soma(v)/n),dec(Math.max(...v)),dec(Math.min(...v)),v.filter(Boolean).length]},fs=FAM.filter(f=>b.some(r=>naipe(f,r)));
+  if(cheios.length)a.fam=FAM.map(f=>{const t=soma(b.map(r=>naipe(f,r)));return{n:f.n,c:f.c,t,m:dec(t/n),pc:t/tm,ideal:dec(mediaDe(b,r=>metaF(f,r)))}}).filter(f=>f.t||f.ideal);
+  // porcentagens inteiras que somam 100
+  if(a.fam){a.fam.forEach(f=>f.p100=Math.floor(f.pc*100));[...a.fam].sort((x,y)=>y.pc*100%1-x.pc*100%1).slice(0,100-soma(a.fam.map(f=>f.p100))).forEach(f=>f.p100++)}
+  a.inst=(cheios.length?FAM.filter(f=>!f.sem||fs.includes(f)):fs).map(f=>({f:linha(f.n,r=>naipe(f,r)),l:f.g.flat().map(i=>linha(i,r=>r.q[i]||0))}));
+  if(b.some(r=>r.org))a.inst.push({f:linha('Organistas',r=>r.org),l:[]});
+  const gs=FAM.filter(f=>!f.sem&&(cheios.length||fs.includes(f))).flatMap(f=>f.g.map(g=>{const c=b.filter(r=>idealDe(r,f,g)!=null),q=r=>soma(g.map(i=>r.q[i]||0));return{n:nome(g),d:c.length?dec(mediaDe(c,q)-mediaDe(c,r=>idealDe(r,f,g))):0,v:b.filter(q).length}}));
+  a.falta=gs.filter(x=>x.d<=-.5).sort((x,y)=>x.d-y.d).slice(0,5).map(x=>[x.n,-x.d]);a.sobra=gs.filter(x=>x.d>=.5).sort((x,y)=>y.d-x.d).slice(0,5).map(x=>[x.n,x.d]);
+  a.nunca=gs.filter(x=>!x.v).map(x=>x.n);a.pouco=gs.filter(x=>x.v&&x.v<n/2).sort((x,y)=>x.v-y.v).map(x=>[x.n,x.v])}
+ const k=porIgreja(b,medias);if(k.length>1)a.rank=k.sort((x,y)=>(y[2]??-1)-(x[2]??-1)||y[4]-x[4]);
+ return a}
 function montaP(l){const ds=l.map(r=>r.data).sort(),d0=P.de||ds[0],d9=P.ate||ds[ds.length-1],periodo=d0==d9?br(d0):`${br(d0)} a ${br(d9)}`,lg=lugarP(),com=new Set(l.map(gP('igr'))),[n,mu,or,ge]=medias(l),[,tm,to,tg]=totais(l),
   // o ano inteiro, mesmo que o periodo escolhido pegue so uma parte dele
   anos=[...new Set(l.map(r=>r.data.slice(0,4)))].sort().map(a=>{const x=REG.filter(r=>r.data.slice(0,4)==a&&noFil(r)&&r.tipo==l[0].tipo);return{a,linhas:porIgreja(x,totais),soma:totais(x)}}),
-  sem=lg.alvo.filter(i=>!com.has(i[0])).map(i=>ccb(i[0])),tit=P.tit||'Relatório Geral de Ensaios';
- return{per:true,varios:new Set(l.map(r=>r.tipo)).size>1,cfg:cfgP(),tit,sub:`${lg.curto}, ${periodo}`,uma:lg.uma||com.size==1&&!sem.length,sem,anos,arquivo:`${tit} - ${lg.curto} - ${periodo.replace(/\//g,'-')}`,
+  sem=lg.alvo.filter(i=>!com.has(i[0])).map(i=>ccb(i[0])),tit=P.tit||'Relatório Geral de Ensaios',an=analisa(l,lg.alvo,lg.uma||com.size==1&&!sem.length),v=mostrarP;
+ // tira o que foi desligado. O aviso de quantos ensaios entraram na conta fica na primeira parte que aparecer
+ an.rosca=v('fam')&&an.fam;an.ideal=v('ide')&&an.fam;if(!v('ext'))an.extremos=0;if(!v('evo'))an.evo=0;if(!v('fal'))an.falta=an.sobra=[];if(!v('aus'))an.nunca=an.pouco=[];if(!v('inst'))an.inst=0;if(!v('rank'))an.rank=0;
+ const em=[['fam',an.rosca],['ide',an.ideal],['fal',an.falta?.length||an.sobra?.length],['inst',an.inst],['rank',an.rank]].find(z=>z[1])?.[0];an.nt=(k,o='')=>[k==em?an.nota:'',o].filter(Boolean).join(' ');
+ return{per:true,an,tab:v('tab'),varios:new Set(l.map(r=>r.tipo)).size>1,cfg:cfgP(),tit,sub:`${lg.curto}, ${periodo}`,uma:lg.uma||com.size==1&&!sem.length,sem:v('sem')?sem:[],anos,arquivo:`${tit} - ${lg.curto} - ${periodo.replace(/\//g,'-')}`,
   dados:[[lg.uma?'Congregação':'Congregações',lg.longo],['Período',periodo],['Serviço',TIPOS.filter(t=>l.some(r=>r.tipo==t)).join(', ')||l[0].tipo],['Quantidade de Ensaios',n]],
-  numeros:[['Média de Músicos',num(mu)],['Média de Organistas',num(or)],['Média Geral',num(ge)],['Total de Músicos',tm],['Total de Organistas',to],['Total Geral',tg]],igrejas:porIgreja(l,medias),tipoM:porTipo(l,medias),tipoT:porTipo(l,totais),geral:[n,tm,to,tg]}}
-$('p-form').onsubmit=e=>{e.preventDefault();const l=REG.filter(passaP),m=P.de&&P.ate&&P.de>P.ate?'A data inicial está depois da data final.':!l.length?'Nenhum ensaio encontrado. Mude as datas ou as escolhas.':'';
+  numeros:!v('num')?[]:[['Média de Músicos',num(mu)],['Média de Organistas',num(or)],['Média Geral',num(ge)],['Total de Músicos',tm],['Total de Organistas',to],['Total Geral',tg]],tipoM:porTipo(l,medias),tipoT:porTipo(l,totais),geral:[n,tm,to,tg]}}
+$('p-form').onsubmit=e=>{e.preventDefault();const l=REG.filter(passaP),m=P.de&&P.ate&&P.de>P.ate?'A data inicial está depois da data final.':!l.length?'Nenhum ensaio encontrado. Mude as datas ou as escolhas.':P.fora.length>=PARTES.length?'Ligue pelo menos uma informação do relatório.':'';
  $('p-erro').textContent=m;$('p-erro').hidden=!m;if(m){$('p-erro').scrollIntoView({block:'center'});return}abreP(montaP(l))};
 
+/* graficos: as mesmas contas servem para a tela e para o PDF */
+const escala=m=>{const p=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(p=>m/p<=4)||Math.ceil(m/4);return{p,m:Math.max(p,Math.ceil(m/p)*p)}};
+function eixos(e,W,H,esq,dir,topo,base){const mx=escala(Math.max(...e.p.flatMap(p=>[e.mus?p.mus||0:0,e.org?p.org||0:0]))),a=e.p[0].x,z=e.p[e.p.length-1].x,X=v=>esq+(v-a)/(z-a)*(W-esq-dir),Y=v=>H-base-v/mx.m*(H-topo-base);
+ return{X,Y,marcas:Array.from({length:mx.m/mx.p+1},(_,i)=>i*mx.p),series:[['mus','Músicos'],['org','Organistas']].filter(s=>e[s[0]]),
+  // so escreve as datas que cabem, sempre com a ultima
+  rotulos:falta=>{const l=[],u=e.p[e.p.length-1];let x=-1e9;for(const p of e.p)if(p==u||X(p.x)-x>=falta&&X(u.x)-X(p.x)>=falta){l.push(p);x=X(p.x)}return l}}}
+function svgEvo(e){const W=Math.min(600,innerWidth-40),H=210,g=eixos(e,W,H,30,16,12,26);
+ return`<div class="lgd">${g.series.map(([k,t])=>`<span><i style="background:var(--${k})"></i>${t}</span>`).join('')}</div><svg class="evo" id="evo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução de músicos e organistas">${g.marcas.map(v=>`<path class="gr" d="M30 ${g.Y(v)}H${W-16}"/><text x="24" y="${g.Y(v)+4}" text-anchor="end">${v}</text>`).join('')}${g.rotulos(e.porMes?48:68).map(p=>`<text x="${g.X(p.x)}" y="${H-7}" text-anchor="${p==e.p[e.p.length-1]?'end':p==e.p[0]?'start':'middle'}" ${p==e.p[e.p.length-1]?'dx="12"':p==e.p[0]?'dx="-6"':''}>${p.cur}</text>`).join('')}<path class="cur" id="evl" d=""/>${g.series.map(([k])=>{const l=e.p.filter(p=>p[k]!=null);return`<path class="li" style="stroke:var(--${k})" d="${l.map((p,i)=>(i?'L':'M')+g.X(p.x).toFixed(1)+' '+g.Y(p[k]).toFixed(1)).join('')}"/>${l.map(p=>`<circle cx="${g.X(p.x).toFixed(1)}" cy="${g.Y(p[k]).toFixed(1)}" r="4" style="fill:var(--${k})"/>`).join('')}`}).join('')}</svg><p class="evt" id="evt" role="status"></p>`}
+function ligaEvo(e){const s=$('evo');if(!s)return;const W=s.viewBox.baseVal.width,g=eixos(e,W,210,30,16,12,26),ve=p=>{$('evl').setAttribute('d',`M${g.X(p.x)} 12V184`);$('evt').innerHTML=`<b>${p.lon}</b>${g.series.filter(([k])=>p[k]!=null).map(([k,t])=>`<span>${num(p[k])} ${p[k]==1?t.slice(0,-1):t}</span>`).join('')}`};
+ const mexe=v=>{const q=s.getBoundingClientRect(),x=(v.clientX-q.left)/q.width*W;ve(e.p.reduce((a,b)=>Math.abs(g.X(b.x)-x)<Math.abs(g.X(a.x)-x)?b:a))};s.onpointermove=s.onpointerdown=mexe;ve(e.p[e.p.length-1])}
+function svgRosca(fam,centro){const l=fam.filter(f=>f.t),R=68,C=2*Math.PI*R,v=l.length>1?3:0;let p=0;
+ return`<div class="rosca"><svg viewBox="0 0 180 180" role="img" aria-label="${l.map(f=>f.n+' '+f.p100+'%').join(', ')}"><g transform="rotate(-90 90 90)">${l.map(f=>{const c=f.pc*C,o=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="${f.c}" stroke-width="30" stroke-dasharray="${Math.max(.5,c-v)} ${C}" stroke-dashoffset="${-p}"/>`;p+=c;return o}).join('')}</g><text class="ct" x="90" y="93">${num(centro)}</text><text x="90" y="111" text-anchor="middle">Músicos</text></svg><ul>${l.map(f=>`<li><i style="background:${f.c}"></i><span>${f.n}<small>Média ${num(f.m)}</small></span><b>${f.p100}%</b></li>`).join('')}</ul></div>`}
+const barras=(l,cor)=>{const m=Math.max(...l.map(x=>x[1]));return`<div class="bars">${l.map(([n,v])=>`<div><span>${esc(n)}</span><i><u style="width:${v/m*100}%;background:${cor}"></u></i><b>${num(v)}</b></div>`).join('')}</div>`},
+ ideais=l=>{const m=Math.max(...l.flatMap(f=>[f.m,f.ideal]));return`<div class="bars idb">${l.map(f=>`<div><span>${f.n}</span><i>${f.m?`<u style="width:${f.m/m*100}%;background:${f.c}"></u>`:''}<s style="left:${f.ideal/m*100}%"></s></i><b>${num(f.m)}<small>de ${num(f.ideal)}</small></b></div>`).join('')}</div><div class="lgd"><span><i class="tr"></i>Ideal</span></div>`};
+
 /* na tela. Com mais de um servico, so as tabelas por tipo de ensaio; com um servico so, as por congregacao e o total do ano */
-function abreP(x){atual=x;$('bsal').hidden=false;$('dlg').classList.add('dper');pintaSalvar();$('bed').hidden=false;const cel=v=>`<td class="n">${num(v)}</td>`,
+function abreP(x){atual=x;const a=x.an;$('bsal').hidden=false;$('dlg').classList.add('dper');pintaSalvar();$('bed').hidden=false;const cel=v=>`<td class="n">${num(v)}</td>`,
   tab=(h,ls,s)=>`<table class="cp"><thead><tr><th>${h}</th><th class="n">Ensaios</th><th class="n">Músicos</th><th class="n">Organ.</th><th class="n">Total</th></tr></thead><tbody>${ls.map(([n,...v])=>`<tr><td>${esc(n)}</td>${v.map(cel).join('')}</tr>`).join('')}${s?`<tr class="f"><td>Total</td>${s.map(cel).join('')}</tr>`:''}</tbody></table>`,blo=(t,b,o='')=>`<section class="blo"><h3>${t}</h3>${o?`<p class="nota">${o}</p>`:''}${b}</section>`;
- $('rel').innerHTML=`<div class="cab2"><i></i><div><h3>${esc(x.tit)}</h3><p class="loc">${esc(x.sub)}</p></div></div><dl class="lg">${x.dados.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><dl class="tri">${x.numeros.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`
- +(x.varios?blo('Médias por tipo de Ensaio',tab('Serviço',x.tipoM))+blo('Totais por tipo de Ensaio',tab('Serviço',x.tipoT,x.geral)):'')
- +(x.uma||x.varios?'':blo('Médias por Congregação',tab('Congregação',x.igrejas)))
- +(x.sem.length?`<p class="nota">Sem ensaios registrados no período: ${esc(x.sem.join(', '))}.</p>`:'')
- +(x.varios?'':x.uma?blo('Total do Ano',tab('Ano',x.anos.map(a=>[a.a,...a.soma]))):x.anos.map(a=>blo('Total do Ano de '+a.a,tab('Congregação',a.linhas,a.soma))).join(''));
- mostraD('dlg');$('dlg').scrollTop=0}
+ $('rel').innerHTML=`<div class="cab2"><i></i><div><h3>${esc(x.tit)}</h3><p class="loc">${esc(x.sub)}</p></div></div><dl class="lg">${x.dados.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${x.numeros.length?`<dl class="tri">${x.numeros.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}`
+ +(a.extremos?`<dl class="ext">${a.extremos.map(([t,v,o])=>`<div><dt>${t}</dt><dd>${v}</dd><dd class="on">${esc(o)}</dd></div>`).join('')}</dl>`:'')
+ +(a.evo?blo(a.evo.porMes?'Evolução por Mês':'Evolução por Ensaio',svgEvo(a.evo),a.evo.porMes?'Média por ensaio em cada mês.':''):'')
+ +(a.rosca?blo('Famílias',svgRosca(a.fam,dec(soma(a.fam.map(f=>f.t))/a.n)),a.nt('fam')):'')+(a.ideal?blo('Real e Ideal por Família',ideais(a.fam),a.nt('ide')):'')
+ +(a.falta?.length||a.sobra?.length?`<section class="blo duo">${a.nt('fal')?`<p class="nota tudo">${a.nt('fal')}</p>`:''}${[['Mais Faltam',a.falta,'#E07B00'],['Mais Sobram',a.sobra,'#CA3438']].filter(t=>t[1].length).map(([t,l,c])=>`<div><h3>${t}</h3><p class="nota">Média por ensaio, em relação ao ideal.</p>${barras(l,c)}</div>`).join('')}</section>`:'')
+ +(a.nunca?.length||a.pouco?.length?blo('Instrumentos Ausentes',`<dl class="aus">${a.nunca.length?`<div><dt>Nenhuma presença</dt><dd>${esc(a.nunca.join(', '))}</dd></div>`:''}${a.pouco.length?`<div><dt>Em menos da metade dos ensaios</dt><dd>${a.pouco.map(([n,v])=>`${esc(n)} (${v} de ${a.n})`).join(', ')}</dd></div>`:''}</dl>`):'')
+ +(a.inst?blo('Instrumentos',`<table class="cp ins"><thead><tr><th>Instrumento</th>${['Total','Média','Maior','Menor','Pres.'].map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>${a.inst.map(g=>[g.f,...g.l].map(([n,...v],i)=>`<tr${i?v[0]?'':' class="ze"':' class="f"'}><td>${n}</td>${v.slice(0,4).map(cel).join('')}<td class="n">${pc(v[4],a.n)}</td></tr>`).join('')).join('')}</tbody></table>`,a.nt('inst','Pres.: em quantos dos ensaios o instrumento esteve presente.')):'')
+ +(a.rank?blo('Ranking de Congregações',`<table class="cp rk"><thead><tr><th>Congregação</th><th class="n">Ensaios</th><th class="n">Músicos</th><th class="n">Organ.</th></tr></thead><tbody>${a.rank.map(([n,e,m,o],i)=>`<tr><td><span>${i+1}. ${esc(n)}</span><i><u style="width:${(m||0)/(a.rank[0][2]||1)*100}%"></u></i></td>${[e,m,o].map(cel).join('')}</tr>`).join('')}</tbody></table>`,a.nt('rank','Da maior para a menor média de músicos.')):'')
+ +(x.sem.length?blo('Sem Ensaios no Período',`<p class="semp">${esc(x.sem.join(', '))}</p>`):'')
+ +(x.tab&&x.varios?blo('Médias por tipo de Ensaio',tab('Serviço',x.tipoM))+blo('Totais por tipo de Ensaio',tab('Serviço',x.tipoT,x.geral)):'')
+ +(x.varios||!x.tab?'':x.uma?blo('Total do Ano',tab('Ano',x.anos.map(a=>[a.a,...a.soma]))):x.anos.map(a=>blo('Total do Ano de '+a.a,tab('Congregação',a.linhas,a.soma))).join(''));
+ if(a.evo)ligaEvo(a.evo);mostraD('dlg');$('dlg').scrollTop=0}
 
 /* em PDF */
-function fazPDFP(x){const f=folha(x.tit,x.sub),{d,L,S}=f,c={cellWidth:25,halign:'center'},cols={1:c,2:c,3:c,4:c};let y=f.dados([...x.dados.slice(1),...x.numeros],f.dados(x.dados.slice(0,1),37)+2)+5;
+function fazPDFP(x){const f=folha(x.tit,x.sub),{d,L,S}=f,c={cellWidth:25,halign:'center'},cols={1:c,2:c,3:c,4:c},a=x.an,CZ=[212,217,226],hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));let y=f.dados([...x.dados.slice(1),...x.numeros],f.dados(x.dados.slice(0,1),37)+2)+5;
  const bloco=(t,o,h,ls,s)=>{if(y+34>281){d.addPage();y=20}S(11,AZUL,1).text(t,L,y);if(o){S(8.5,f.pt).text(o,L,y+=4.6)}y=f.tab(y+2.5,[h,'Ensaios','Músicos','Organistas','Total'],[...ls.map(([n,...v])=>[lim(n),...v.map(num)]),...(s?[['Total',...s].map(v=>({content:num(v),styles:FAIXA}))]:[])],cols,[1,2,3,4])+11};
+ // titulo de um trecho; muda de pagina se o trecho nao couber inteiro
+ const titulo=(t,alto,o)=>{if(y+alto>281){d.addPage();y=20}S(11,AZUL,1).text(t,L,y);if(o){S(8.5,f.pt).text(o,L,y+=4.6)}y+=4},caixa=(X,Y,w,h,c)=>{d.setFillColor(...c);d.roundedRect(X,Y,Math.max(w,.6),h,.6,.6,'F')},
+  legenda=(l,X,Y)=>l.forEach(([t,c],i)=>{caixa(X+i*30,Y-2.4,2.8,2.8,c);S(8.5,f.pt).text(t,X+i*30+4.4,Y)}),
+  barrasP=(l,X,w,Y,c)=>{const m=Math.max(...l.map(z=>z[1]));l.forEach(([n,v],i)=>{const h=Y+i*6;S(8.5,f.pt).text(lim(n),X,h+3);caixa(X+36,h,(w-48)*v/m,3.8,c);S(8.5,f.pt,1).text(num(v),X+w,h+3,{align:'right'})})};
+ if(a.extremos){y-=3;a.extremos.forEach(([t,v,o],i)=>{const X=L+i*91;d.setFillColor(234,243,248);d.roundedRect(X,y-2,87,14,1.8,1.8,'F');S(8,AZUL).text(t,X+4,y+3);S(13,AZUL,1).text(String(v),X+4,y+9);S(8.5,f.pt).text(d.splitTextToSize(lim(o),62)[0],X+17,y+8.8)});y+=22}
+ if(a.evo){const e=a.evo,W=f.W,H=48;titulo(e.porMes?'Evolução por Mês':'Evolução por Ensaio',66,e.porMes?'Média por ensaio em cada mês.':'');const g=eixos(e,W,H,12,7,3,6),cor={mus:[10,145,204],org:[194,24,91]};legenda(g.series.map(([k,t])=>[t,cor[k]]),L,y+2);y+=4;
+  g.marcas.forEach(v=>{d.setDrawColor(...CZ).setLineWidth(.2).line(L+8,y+g.Y(v),L+W-7,y+g.Y(v));S(7.5,f.pt).text(String(v),L+6,y+g.Y(v)+1,{align:'right'})});g.rotulos(15).forEach(p=>S(7.5,f.pt).text(p.cur,L+g.X(p.x),y+H-1,{align:'center'}));
+  for(const[k]of g.series){const l=e.p.filter(p=>p[k]!=null);d.setDrawColor(...cor[k]).setLineWidth(.6);l.forEach((p,i)=>{if(i)d.line(L+g.X(l[i-1].x),y+g.Y(l[i-1][k]),L+g.X(p.x),y+g.Y(p[k]))});l.forEach(p=>{d.setFillColor(...cor[k]);d.circle(L+g.X(p.x),y+g.Y(p[k]),.9,'F');if(l.length<=16)S(7.5,f.pt).text(num(p[k]),L+g.X(p.x),y+g.Y(p[k])-1.8,{align:'center'})})}
+  y+=H+9}
+ if(a.rosca||a.ideal){titulo(a.rosca?'Famílias':'Real e Ideal por Família',a.rosca?58:12+a.fam.length*8,a.nt(a.rosca?'fam':'ide'));if(a.rosca){const l=a.fam.filter(z=>z.t),cx=L+22,cy=y+22;let p=-Math.PI/2;for(const z of l){const fim=p+z.pc*2*Math.PI,k=Math.max(2,Math.ceil(z.pc*90)),pts=[];for(let i=0;i<=k;i++){const q=p+(fim-p)*i/k;pts.push([cx+21*Math.cos(q),cy+21*Math.sin(q)])}for(let i=k;i>=0;i--){const q=p+(fim-p)*i/k;pts.push([cx+12.5*Math.cos(q),cy+12.5*Math.sin(q)])}
+   d.setFillColor(...hex(z.c)).setDrawColor(255,255,255).setLineWidth(l.length>1?.6:0);d.lines(pts.slice(1).map((q,i)=>[q[0]-pts[i][0],q[1]-pts[i][1]]),pts[0][0],pts[0][1],[1,1],l.length>1?'FD':'F',true);p=fim}
+  S(13,AZUL,1).text(num(dec(soma(l.map(z=>z.t))/a.n)),cx,cy+.8,{align:'center'});S(7.5,f.pt).text('Músicos',cx,cy+4.6,{align:'center'});
+  l.forEach((z,i)=>{const Y=y+8+i*9;caixa(L+50,Y-2.6,3,3,hex(z.c));S(9.5,f.pt,1).text(z.n,L+55,Y);S(8.5,f.pt).text('Média '+num(z.m),L+55,Y+3.8);S(9.5,f.pt,1).text(z.p100+'%',L+88,Y,{align:'right'})});}
+  // real e ideal: ao lado da rosca, ou sozinho na largura toda
+  if(a.ideal){const X=a.rosca?L+100:L,m=Math.max(...a.fam.flatMap(z=>[z.m,z.ideal])),w=a.rosca?36:130;if(a.rosca)S(9.5,AZUL,1).text('Real e Ideal',X,y+2);else y-=5;a.fam.forEach((z,i)=>{const Y=y+7+i*8;S(8.5,f.pt).text(z.n,X,Y+3);if(z.m)caixa(X+17,Y,w*z.m/m,4,hex(z.c));d.setFillColor(0,0,0);d.rect(X+17+w*z.ideal/m-.35,Y-1,.7,6,'F');S(8.5,f.pt,1).text(`${num(z.m)} de ${num(z.ideal)}`,L+f.W,Y+3,{align:'right'})});const Y=y+7+a.fam.length*8+2;d.setFillColor(0,0,0);d.rect(X,Y-2.6,.7,3.2,'F');S(8.5,f.pt).text('Ideal',X+2.4,Y);if(!a.rosca)y=Y+11}if(a.rosca)y+=53}
+ {const l=[['Mais Faltam',a.falta,[224,123,0]],['Mais Sobram',a.sobra,[202,52,56]]].filter(t=>t[1]?.length);if(l.length){const alto=Math.max(...l.map(t=>t[1].length))*6+10;if(y+alto+5>281){d.addPage();y=20}if(a.nt('fal')){S(8.5,f.pt).text(a.nt('fal'),L,y);y+=7}l.forEach(([t,q,c],i)=>{const X=L+i*93;S(11,AZUL,1).text(t,X,y);S(8.5,f.pt).text('Média por ensaio, em relação ao ideal.',X,y+4.6);barrasP(q,X,85,y+8,c)});y+=alto+7}}
+ if(a.nunca?.length||a.pouco?.length){const l=[['Nenhuma presença',a.nunca.join(', ')],['Em menos da metade dos ensaios',a.pouco.map(([n,v])=>`${n} (${v} de ${a.n})`).join(', ')]].filter(z=>z[1]).map(([t,z])=>[t,S(9,f.pt).splitTextToSize(lim(z),f.W)]);titulo('Instrumentos Ausentes',6+soma(l.map(z=>7+z[1].length*4.2)));y+=1;for(const[t,z]of l){S(8,AZUL).text(t,L,y);S(9,f.pt).text(z,L,y+4.4);y+=6+z.length*4.2}y+=5}
+ if(a.inst){titulo('Instrumentos',60,a.nt('inst','Presença: em quantos dos ensaios o instrumento esteve presente.'));const q={cellWidth:22,halign:'center'};y=f.tab(y-1.5,['Instrumento','Total','Média','Maior','Menor','Presença'],a.inst.flatMap(g=>[g.f,...g.l].map(([n,...v],i)=>[n,...v.slice(0,4).map(num),pc(v[4],a.n)].map((t,j)=>i?j?t:{content:t,styles:{cellPadding:{top:1.02,bottom:1.02,left:5.5,right:2.5}}}:{content:t,styles:FAIXA}))),{1:q,2:q,3:q,4:q,5:q},[1,2,3,4,5])+11}
+ if(a.rank){titulo('Ranking de Congregações',34,a.nt('rank','Da maior para a menor média de músicos.'));y=f.tab(y-1.5,['Congregação','Ensaios','Músicos','Organistas','Total'],a.rank.map(([n,...v],i)=>[`${i+1}. ${lim(n)}`,...v.map(num)]),cols,[1,2,3,4])+11}
+ if(x.sem.length){const t=S(9,f.pt).splitTextToSize(lim(x.sem.join(', ')),f.W);titulo('Sem Ensaios no Período',8+Math.min(t.length,20)*4.2);for(let i=0;i<t.length;i++){if(y+4>284){d.addPage();y=20}S(9,f.pt).text(t[i],L,y+1);y+=4.2}y+=7}
+ if(!x.tab)return f.fim();
  if(x.varios){bloco('Médias por tipo de Ensaio','','Serviço',x.tipoM);bloco('Totais por tipo de Ensaio','','Serviço',x.tipoT,x.geral)}
- if(!x.uma&&!x.varios)bloco('Médias por Congregação','','Congregação',x.igrejas);
- if(x.sem.length){S(8.5,f.pt);const t=d.splitTextToSize(lim('Sem ensaios registrados no período: '+x.sem.join(', ')+'.'),f.W);y-=5;d.text(t,L,y);y+=t.length*4+7}
  if(x.varios)return f.fim();
  if(x.uma)bloco('Total do Ano','','Ano',x.anos.map(a=>[a.a,...a.soma]));else x.anos.forEach(a=>bloco('Total do Ano de '+a.a,'','Congregação',a.linhas,a.soma));
  return f.fim()}
