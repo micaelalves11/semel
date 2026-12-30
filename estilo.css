@@ -170,3 +170,5 @@ tr.pre td:first-child::before{content:"";position:absolute;left:10px;top:50%;wid
 .so{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* criar conta */
 .conta{display:grid;gap:10px;text-align:center;font-size:14px;color:var(--ink2);border-top:1px solid var(--linha);padding-top:16px}.conta a{display:flex;align-items:center;justify-content:center;gap:9px;height:44px;border-radius:8px;border:1px solid #038B59;color:#03794E;font-size:15px;font-weight:600;text-decoration:none}:root[data-tema=dark] .conta a{color:#5CCB9F}.conta a:hover{background:color-mix(in srgb,#038B59 10%,var(--sup))}
+/* sincronizar */
+#sinc{--k:#C2185B}#inst{--k:#4A5A68}#sinc[disabled]{opacity:1}@keyframes roda{to{transform:rotate(360deg)}}#sinc.gira .ic{animation:roda 1s linear infinite}@media(prefers-reduced-motion:reduce){#sinc.gira .ic{animation:none;opacity:.5}}

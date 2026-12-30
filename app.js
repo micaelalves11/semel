@@ -25,7 +25,10 @@ $('tema').onclick=()=>{store.set('tema',root.dataset.tema=root.dataset.tema=='da
 const tm={},calmo=matchMedia('(prefers-reduced-motion:reduce)');
 function mostraD(x){clearTimeout(tm[x]);$(x).classList.remove('sai');if(!$(x).open){$(x).showModal();$(x).focus()}}
 function fecha(x){const d=$(x);if(!d.open)return;d.classList.add('sai');clearTimeout(tm[x]);tm[x]=setTimeout(()=>{d.close();d.classList.remove('sai')},calmo.matches?0:220)}
-$('bm').onclick=()=>{$('quem').textContent=nome||usuario;$('mail').textContent=nome?usuario:'';mostraD('mn')};$('fm').onclick=()=>fecha('mn');
+$('bm').onclick=()=>{$('quem').textContent=nome||usuario;$('mail').textContent=nome?usuario:'';horaSinc();mostraD('mn')};
+const horaSinc=()=>$('hs').textContent=lidoEm?'Atualizado às '+new Date(lidoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Buscar dados novos da planilha';
+$('sinc').onclick=async()=>{const b=$('sinc');if(b.disabled)return;b.disabled=true;b.classList.add('gira');$('hs').textContent='Sincronizando...';const v=versao;if(lendo)await lendo;const ok=await atualiza('mostra');b.disabled=false;b.classList.remove('gira');horaSinc();fecha('mn');if(ok&&v==versao)avisa('Dados sincronizados com a planilha.')};
+$('fm').onclick=()=>fecha('mn');
 
 /* conexao com a planilha */
 class Falha extends Error{constructor(m,codigo){super(m);this.codigo=codigo}}
@@ -44,8 +47,22 @@ let lidoEm=0,versao=0;
 // os ensaios lidos ficam guardados no aparelho: os relatorios abrem na hora e funcionam sem internet
 const guardaReg=()=>{store.set('reg',JSON.stringify(REG.slice(0,400)));store.set('lix',JSON.stringify(LIX.slice(0,100)))};
 function recebe(r){IG=r.igrejas;INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}lidoEm=Date.now();guardaReg()}nome=r.nome||'';store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
-let lendo=-1;
-async function atualiza(){const v=versao;if(lendo==v)return;lendo=v;try{const r=await chama('dados');if(v!=versao||$('app').hidden)return;recebe(r);if(cg?!IG.some(i=>i[0]==cg):IG.length==1)poeCg(IG.length==1?IG[0][0]:'');if(!$('hist').hidden)hist();if(!$('lix').hidden)lixeira();if(!$('per').hidden)telaP()}catch(e){if(v!=versao)return;if(e.codigo=='sessao')sai(e.message);else if($('novo').hidden){if(!REG.length)$('resumo').textContent=e.message;else avisa(e.message)}}finally{if(lendo==v)lendo=-1}}
+// busca os dados da planilha. modo: 'mostra' (a pessoa pediu), 'quieto' (automatico, sem avisos de erro) ou vazio (ao abrir uma tela)
+let lendo=null,lendoV=-1,visto='';
+function atualiza(modo){if(lendo&&lendoV==versao)return lendo;lendoV=versao;const p=lendo=busca(versao,modo).finally(()=>{if(lendo==p)lendo=null});return p}
+async function busca(v,modo){try{const r=await chama('dados');if(v!=versao||$('app').hidden)return false;
+  // nada mudou na planilha: nao redesenha a tela
+  const agora=v+JSON.stringify([r.usuario,r.nome,r.igrejas,r.inteiros,r.ensaios,r.lixeira,r.salvos]);if(agora==visto){lidoEm=Date.now();return true}
+  visto=agora;recebe(r);if(cg?!IG.some(i=>i[0]==cg):IG.length==1){const tinha=cg;poeCg(IG.length==1?IG[0][0]:'');if(tinha)avisa('A congregação escolhida mudou na planilha. Confira antes de salvar.')}
+  if(!$('hist').hidden)hist();if(!$('lix').hidden)lixeira();if(!$('per').hidden)telaP();return true}
+ catch(e){if(v!=versao)return false;if(e.codigo=='sessao')sai(e.message);else if(modo=='mostra')avisa(e.message);else if($('novo').hidden){if(!REG.length)$('resumo').textContent=e.message;else if(modo!='quieto')avisa(e.message)}return false}}
+// quase em tempo real: a cada minuto com o app aberto e em uso, e sempre que a pessoa volta para ele
+let mexeu=Date.now();for(const x of['pointerdown','keydown','scroll'])addEventListener(x,()=>{mexeu=Date.now()},{passive:true,capture:true});
+const digitando=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&$('novo').hidden;
+const podeBuscar=()=>!document.hidden&&!$('app').hidden&&navigator.onLine&&!$('bs').disabled&&!ocupado&&!digitando();
+setInterval(()=>{if(podeBuscar()&&Date.now()-mexeu<600000&&Date.now()-lidoEm>55000)atualiza('quieto')},15000);
+document.addEventListener('visibilitychange',()=>{if(podeBuscar()&&Date.now()-lidoEm>15000)atualiza('quieto')});
+addEventListener('online',()=>{if(podeBuscar())atualiza('quieto')});
 let tav;function avisa(t){let a=$('av');if(!a){a=document.createElement('div');a.id='av';a.setAttribute('role','status');document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(tav);tav=setTimeout(()=>a.hidden=true,5000)}
 
 /* login */
@@ -59,7 +76,7 @@ $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
 function entra(v='novo'){$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
-function sai(m){versao++;for(const k of['token','igrejas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];REG=[];LIX=[];SAL=[];lidoEm=0;$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
+function sai(m){versao++;for(const k of['token','igrejas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];REG=[];LIX=[];SAL=[];lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
 $('sair').onclick=()=>sai();
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){fecha('mn');if(ed||!$('feito').hidden)novo();ve(b.dataset.v)}};
 function ve(v){$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:telaP})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
@@ -230,8 +247,6 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,tinha=!!sw.cont
  const confere=async()=>{if(document.hidden||!navigator.onLine||Date.now()-ultima<60000)return;ultima=Date.now();const r=await sw.ready.catch(()=>null);if(!r?.active)return;r.update().catch(()=>{});const c=new MessageChannel;c.port1.onmessage=e=>{if(e.data)novidade()};r.active.postMessage('confere',[c.port2])};
  // ao abrir, ao voltar para o app e a cada 10 minutos com ele aberto
  setTimeout(confere,2500);document.addEventListener('visibilitychange',confere);setInterval(confere,600000)}
-// ao voltar para o app depois de um tempo, busca tambem os ensaios novos
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden&&Date.now()-lidoEm>300000)atualiza()});
 
 /* abertura: quem ja entrou volta direto, mesmo sem internet, e os dados sao atualizados em seguida */
 if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');REG=JSON.parse(store.get('reg')||'[]');LIX=JSON.parse(store.get('lix')||'[]');INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra();if(['hist','lix','per'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
