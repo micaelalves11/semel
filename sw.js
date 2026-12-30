@@ -1,11 +1,11 @@
-// Guarda os arquivos do site para ele abrir sem internet. Com internet, sempre busca a versão mais nova.
+// Guarda os arquivos do site para ele abrir rápido e também sem internet.
 // Os dados da planilha não passam por aqui.
-const CACHE = 'semel-1';
+const CACHE = 'semel-2';
 const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'icons/icone-192.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -14,18 +14,15 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// Responde na hora com o que está guardado e busca a versão nova por trás: ela aparece na próxima abertura.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const chave = e.request.mode === 'navigate' ? './' : e.request.url;
-    try {
-      const r = await fetch(e.request.url, { cache: 'no-cache' });
-      if (r.ok) cache.put(chave, r.clone());
-      return r;
-    } catch (erro) {
-      return (await cache.match(chave)) || Response.error();
-    }
-  })());
+  const chave = e.request.mode === 'navigate' ? './' : e.request.url;
+  const nova = fetch(e.request.url, { cache: 'no-cache' }).then(async r => {
+    if (r.ok) await (await caches.open(CACHE)).put(chave, r.clone());
+    return r;
+  });
+  e.waitUntil(nova.catch(() => {}));
+  e.respondWith(caches.open(CACHE).then(c => c.match(chave)).then(g => g || nova));
 });
