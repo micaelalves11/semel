@@ -69,7 +69,7 @@ const podeBuscar=()=>!document.hidden&&!$('app').hidden&&navigator.onLine&&!$('b
 setInterval(()=>{if(podeBuscar()&&Date.now()-mexeu<600000&&Date.now()-lidoEm>55000)atualiza('quieto')},15000);
 document.addEventListener('visibilitychange',()=>{if(podeBuscar()&&Date.now()-lidoEm>15000)atualiza('quieto')});
 addEventListener('online',()=>{if(podeBuscar())atualiza('quieto')});
-let tav;function avisa(t){let a=$('av');if(!a){a=document.createElement('div');a.id='av';a.setAttribute('role','status');document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(tav);tav=setTimeout(()=>a.hidden=true,5000)}
+let tav;function avisa(t){let a=$('av');if(!a){a=document.createElement('div');a.id='av';a.setAttribute('role','status');}([...document.querySelectorAll('dialog[open]:not(.sai)')].pop()||document.body).append(a);a.textContent=t;a.hidden=false;clearTimeout(tav);tav=setTimeout(()=>a.hidden=true,5000)}
 
 /* login */
 // olho: mostra ou esconde a senha. Ao entrar, ela volta a ficar escondida
@@ -280,7 +280,8 @@ $('bed').onclick=()=>atual.per?editaP(atual):edita(atual);
 $('bpdf').onclick=()=>pdf(atual);
 const AZUL=[4,61,96],FAZ={fontStyle:'bold',textColor:[4,61,96],fillColor:[220,233,243]},COR={acima:[196,0,26],abaixo:[240,145,0],ok:[3,139,89]},FAIXA={fontStyle:'bold',textColor:[4,61,96],fillColor:[255,200,62]},lim=t=>String(t).replace(/[^\n\x20-\xff]/g,'');
 // folha com cabecalho, tabelas, quadro de texto e rodape, usada pelos dois relatorios
-function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=16,W=178,pt=[0,0,0],f={d,L,W,pt};
+let espia=0;
+function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=16,W=178,pt=[0,0,0],f={d,L,W,pt};if(espia)espia(d);
  const S=f.S=(t,c,b)=>d.setFont('helvetica',b?'bold':'normal').setFontSize(t).setTextColor(...c);
  d.setProperties({title:lim(titulo)});if(!medir)d.addImage(CCB,'PNG',L,11,15,15*CCBR,'ccb','SLOW');{let q=15;const t=lim(titulo);S(q,AZUL,1);while(q>10&&d.getTextWidth(t)>132)d.setFontSize(q-=.5);d.text(d.splitTextToSize(t,134)[0],36,17)}
  let z=10.5;const t=lim(sub);S(z,pt);while(z>7&&d.getTextWidth(t)>156)d.setFontSize(z-=.5);d.text(d.splitTextToSize(t,158)[0],36,22.5);
@@ -374,8 +375,22 @@ function pdf(r){const padrao=limpo(r.per?r.arquivo:`${nomeT(r)} - ${juntaE(r.igs
  const gera=async()=>{const n=(limpo($('np').value)||padrao)+'.pdf';$('gp').disabled=true;try{await carregaPDF();entrega(r.per?fazPDFP(r):fazPDF(r),n)}catch(e){console.error(e);avisa('Não foi possível gerar o PDF. Tente de novo.')}fecha('sh')};
  $('cx').onclick=()=>fecha('sh');$('gp').onclick=gera;$('np').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}};mostraD('sh')}
 /* modelos para imprimir e preencher a mao: so o que o registro pede, um para cada servico */
-$('modelo').onclick=()=>{fecha('mn');$('sc').innerHTML=`<div class="sh"><h2>Baixar Modelo</h2><button class="t" id="cx">Cancelar</button></div><p class="dica">Escolha o serviço. O modelo vem em branco, para imprimir e preencher à mão.</p>${TIPOS.map(t=>`<button class="op" data-m="${t}"><span>${t}</span><svg class="ic bx" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button>`.replace('.5','.5')).join('')}`;
- $('cx').onclick=()=>fecha('sh');$('sc').querySelectorAll('.op').forEach(b=>b.onclick=async()=>{const t=b.dataset.m;$('sc').querySelectorAll('.op').forEach(x=>x.disabled=true);try{await carregaPDF();entrega(fazModelo(t),limpo('Modelo - '+t)+'.pdf')}catch(e){console.error(e);avisa('Não foi possível gerar o modelo. Tente de novo.')}fecha('sh')});mostraD('sh')};
+const BXI='<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',nomeM=t=>limpo('Modelo - '+t)+'.pdf',erroM=e=>{console.error(e);avisa('Não foi possível gerar o modelo. Tente de novo.')};
+$('modelo').onclick=()=>{fecha('mn');$('sc').innerHTML=`<div class="sh"><h2>Baixar Modelo</h2><button class="t" id="cx">Fechar</button></div><p class="dica">O modelo vem em branco, para imprimir e preencher à mão.</p>${TIPOS.map(t=>`<div class="fi mo"><div><h3>${t}</h3></div><span><button type="button" class="o" data-ve="${t}" aria-label="Ver o modelo de ${t}">Ver</button><button type="button" class="o" data-bx="${t}" aria-label="Baixar o modelo de ${t}">${BXI}Baixar</button></span></div>`).join('')}`;
+ $('cx').onclick=()=>fecha('sh');$('sc').querySelectorAll('[data-ve],[data-bx]').forEach(b=>b.onclick=()=>b.dataset.ve?verModelo(b.dataset.ve,b):baixaModelo(b.dataset.bx,b));mostraD('sh')};
+async function baixaModelo(t,b){if(b.disabled)return;b.disabled=true;try{await carregaPDF();await entrega(fazModelo(t),nomeM(t))}catch(e){erroM(e)}b.disabled=false}
+// mostra o modelo na tela: o mesmo desenho do PDF, copiado para uma imagem que aceita zoom
+document.body.insertAdjacentHTML('beforeend','<dialog id="vmd" tabindex="-1" aria-label="Modelo"><div class="topo"><h2 id="vmt"></h2><button type="button" class="pdf" id="vmb">Baixar</button><button type="button" class="ico" id="vmx" aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="vmc"></div></dialog>');
+$('vmx').onclick=()=>fecha('vmd');$('vmd').addEventListener('cancel',e=>{e.preventDefault();fecha('vmd')});$('vmd').addEventListener('click',e=>{if(e.target.id=='vmd')fecha('vmd')});
+$('vmc').onclick=e=>{const c=$('vmc'),q=c.firstElementChild?.getBoundingClientRect();if(!q||matchMedia('(min-width:700px)').matches)return;const px=(e.clientX-q.left)/q.width,py=(e.clientY-q.top)/q.height,g=c.classList.toggle('gr');if(g){const n=c.firstElementChild.getBoundingClientRect();c.scrollLeft=px*n.width-c.clientWidth/2;c.scrollTop=py*n.height-c.clientHeight/2}};
+async function verModelo(t,b){if(b.disabled)return;b.disabled=true;try{await carregaPDF();$('vmt').textContent=t;$('vmc').className='';$('vmc').innerHTML=desenhoModelo(t)+'<p class="m2">Toque na folha para ampliar.</p>';$('vmb').onclick=()=>baixaModelo(t,$('vmb'));mostraD('vmd');$('vmc').scrollTop=0}catch(e){erroM(e)}b.disabled=false}
+function desenhoModelo(t){const o=[],e={dc:'#000',lw:.2,fc:'#000',tc:'#000',fs:10,b:0},cor=c=>`rgb(${(c.length<3?[c[0],c[0],c[0]]:c).join()})`,n=x=>+x.toFixed(3),pinta=m=>`fill="${/F/.test(m)?e.fc:'none'}"${m=='F'?'':` stroke="${e.dc}" stroke-width="${e.lw}"`}`;
+ espia=d=>{const liga=(k,f)=>{const v=d[k];d[k]=(...a)=>{f(...a);v.apply(d,a);return d}};
+  liga('setDrawColor',(...c)=>e.dc=cor(c));liga('setFillColor',(...c)=>e.fc=cor(c));liga('setTextColor',(...c)=>e.tc=cor(c));liga('setLineWidth',w=>e.lw=w);liga('setFontSize',q=>e.fs=q);liga('setFont',(f,b)=>e.b=b=='bold');
+  liga('line',(a,b,c,f)=>o.push(`<path d="M${n(a)} ${n(b)}L${n(c)} ${n(f)}" stroke="${e.dc}" stroke-width="${e.lw}"/>`));liga('circle',(x,y,r,m='S')=>o.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${r}" ${pinta(m)}/>`));
+  liga('roundedRect',(x,y,w,h,r,_,m='S')=>o.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${r}" ${pinta(m)}/>`));liga('addImage',(i,_,x,y,w,h)=>o.push(`<image href="${i}" x="${x}" y="${y}" width="${w}" height="${n(h)}"/>`));
+  liga('text',(v,x,y,p)=>o.push(`<text x="${n(p?.align=='right'?x-d.getTextWidth(v):x)}" y="${n(y)}" font-size="${n(e.fs*.35278)}" font-weight="${e.b?700:400}" fill="${e.tc}" textLength="${n(d.getTextWidth(v))}" lengthAdjust="spacingAndGlyphs">${esc(v)}</text>`))};
+ try{fazModelo(t)}finally{espia=0}return`<svg viewBox="0 0 210 297" role="img" aria-label="Modelo de ${esc(t)}" font-family="Helvetica,Arial,sans-serif">${o.join('')}</svg>`}
 function fazModelo(t){const f=folha(t,'Congregação Cristã no Brasil'),{d,L,S}=f,D=194,W=87.5,PR=[20,26,36],BO=[196,207,219],CP=[150,163,180],SU=[238,244,249],local=t=='Ensaio Local',min=PREF.min.includes(GRU.find(g=>t.startsWith(g)));let y=37;
  const quadro=(x,yy,w,h,cheio)=>{d.setDrawColor(...BO).setLineWidth(.25);if(cheio)d.setFillColor(...SU);d.roundedRect(x,yy,w,h,2,2,cheio?'FD':'S')},
   // campo com o nome dentro, em cima, e o espaco livre para escrever
