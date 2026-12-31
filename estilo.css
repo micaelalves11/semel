@@ -233,3 +233,4 @@ nav .gr{display:grid;gap:2px}nav .gr+.gr{margin-top:8px;padding-top:10px;border-
 #sbar{font-weight:600}#sbar .p{background:#C93238;color:#fff;width:auto;margin:0;min-width:120px}#sbar .p:disabled{opacity:.45}
 .lap{list-style:none;margin:0 0 14px;padding:0;max-height:34vh;overflow:auto;border:1px solid var(--linha);border-radius:10px}.lap li{padding:10px 14px}.lap li+li{border-top:1px solid var(--linha)}.lap b{display:block;font-size:15px;font-weight:600}.lap span{font-size:13px;color:var(--ink2)}
 .cp.vis th small{display:block;font-size:13px;font-weight:400;color:var(--ink2);white-space:normal}
+.cp.lis td{padding-block:5px}.cp.lis td,.cp.lis th{font-size:14px;padding-inline:3px}.cp.ins.lis td.n,.cp.ins.lis th.n{width:44px}.cp.lis td:first-child{white-space:nowrap}.cp.lis td[rowspan]{vertical-align:middle}@media(max-width:560px){.blo .duo:has(.lis){gap:0}.duo>div~div .lis thead{display:none}}
