@@ -82,7 +82,7 @@ $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
 function entra(v){lePref();pintaHora();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
-function sai(m){versao++;for(const k of['lido','token','igrejas','todas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];TCG=[];REG=[];LIX=[];SAL=[];lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
+function sai(m){versao++;for(const k of['lido','token','igrejas','todas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];TCG=[];REG=[];LIX=[];SAL=[];sel=null;lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
 $('sair').onclick=()=>sai();
 function vai(v){if($('bs').disabled)return;fecha('mn');if(ed||!$('feito').hidden)novo();ve(v)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)vai(b.dataset.v)};$('eu').onclick=()=>vai('pref');$('casa').onclick=()=>vai('novo');
@@ -184,10 +184,27 @@ const meus=()=>REG,passa=(r,fora)=>acha(r)&&CH.every(([k,,g])=>k==fora||(k=='dat
 // cada filtro so oferece o que existe nos ensaios do usuario, dado o que ja foi filtrado nos outros
 const ops=k=>{const g=CH.find(c=>c[0]==k)[2]||(r=>r.data);return[...new Set(meus().filter(r=>passa(r,k)).flatMap(g).concat(F[k]||[]))].sort()},visiveis=()=>CH.filter(([k])=>val(k)||ops(k).length>1);
 const val=k=>k=='data'?(F.de||F.ate?[F.de&&'de '+br(F.de),F.ate&&'até '+br(F.ate)].filter(Boolean).join(' '):''):(F[k]||[]).map(v=>rot(k,v)).join(', ');
+// selecao para apagar varios: vale so para os relatorios que estao na tela
+let sel=null;const podeSel=r=>IG.some(i=>i[0]==r.ig[0]),listaH=()=>meus().filter(r=>passa(r)),
+ nRel=n=>n+(n==1?' Relatório':' Relatórios');
+function pintaSel(l=listaH()){const p=l.filter(podeSel);if(!l.length)sel=null;if(sel)sel=new Set(p.filter(r=>sel.has(r.id)).map(r=>r.id));
+ $('hist').classList.toggle('sel',!!sel);$('ssel').hidden=!p.length;$('ssel').textContent=sel?'Cancelar':'Selecionar';$('stod').hidden=!sel||!p.length;$('stod').textContent=sel&&sel.size==p.length?'Limpar Seleção':'Selecionar Todos';
+ $('sbar').hidden=!sel;if(sel){$('sn').textContent=sel.size?nRel(sel.size):'Nenhum selecionado';$('sap').disabled=!sel.size}
+ $('regs').querySelectorAll('.reg').forEach(a=>{const r=REG[a.firstChild.dataset.r],b=a.firstChild,o=podeSel(r);a.classList.toggle('on',!!sel?.has(r.id));a.classList.toggle('nao',!!sel&&!o);if(sel){b.setAttribute('aria-pressed',sel.has(r.id));b.disabled=!o}else{b.removeAttribute('aria-pressed');b.disabled=false}})}
+$('ssel').onclick=()=>{sel=sel?null:new Set();pintaSel()};
+$('stod').onclick=()=>{const p=listaH().filter(podeSel);sel=new Set(sel.size==p.length?[]:p.map(r=>r.id));pintaSel()};
+$('sap').onclick=()=>{const l=listaH().filter(r=>sel.has(r.id));if(!l.length)return;if(l.length==1)return apaga(l[0]);
+ $('sc').innerHTML=`<div class="sh"><h2>Apagar ${nRel(l.length)}?</h2></div><ul class="lap">${l.map(r=>`<li><b>${esc(nomeR(r))}</b><span>${esc(nomeT(r))}, ${br(r.data)}</span></li>`).join('')}</ul><p class="dica" style="font-size:15px">Eles ficarão na Lixeira por ${diasLix} dias. Nesse prazo, você pode recuperá-los. Depois disso, serão excluídos de vez.</p><button class="p vm" id="ax">Apagar ${nRel(l.length)}</button><button class="t cheio" id="cx">Cancelar</button>`;
+ $('cx').onclick=()=>fecha('sh');
+ $('ax').onclick=async()=>{if(ocupado)return;ocupado=true;let v=versao,feitos=0;$('ax').disabled=$('cx').disabled=true;$('ax').textContent='Apagando...';
+  try{for(let i=0;i<l.length;i+=50){const p=l.slice(i,i+50),x=await chama('apagar',{originais:p.map(r=>({igreja:r.ig[0],data:r.data,tipo:r.tipo,aba:r.aba,linha:r.linha}))});if(v!=versao)break;
+    v=++versao;const n=x.apagados.map(deServidor),ids=new Set(p.map(r=>r.id));feitos+=p.length;REG=REG.filter(r=>!ids.has(r.id));LIX=[...n,...LIX.filter(y=>!n.some(z=>z.lixo==y.lixo))];guardaReg();for(const r of p)store.set('rasc-'+usuario+'-'+r.id,'');if(ed&&ids.has(ed.id))novoSem()}
+   if(feitos==l.length){sel=null;avisa(nRel(feitos)+' na Lixeira.')}}catch(x){falhou(x,v)}
+  ocupado=false;fecha('sh');if(feitos)atualiza();hist()};mostraD('sh')};
 function hist(){const l=meus().filter(r=>passa(r)),n=CH.filter(([k])=>val(k)).length;
  $('bf').innerHTML='<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtros'+(n?`<b>${n}</b>`:'');
  $('resumo').textContent=l.length?l.length+(l.length>1?' Ensaios':' Ensaio'):!lidoEm?'Carregando...':n||termos.length?termos.length?'Nenhum ensaio encontrado com essa busca.':'Nenhum ensaio encontrado com esses filtros.':'Nenhum ensaio registrado ainda.';
- $('regs').innerHTML=l.map(r=>{const k=REG.indexOf(r);return`<article class="reg"><button class="ver" data-r="${k}"><h3>${esc(nomeR(r))}</h3><span class="srv">${esc(nomeT(r))}</span><span class="loc">${esc(r.abr||onde(r))}</span><span class="par"><span><span>${br(r.data)}</span><span>${r.geral} ${famDe(r.tipo)&&!(r.mus&&r.org)?temMus(r.tipo)?'Músicos':'Organistas':'Músicos e Organistas'}</span></span></span></button><button class="o vb" data-r="${k}" aria-label="Ver ensaio de ${br(r.data)}"><svg class="ic" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Ver</button></article>`}).join('')}
+ $('regs').innerHTML=l.map(r=>{const k=REG.indexOf(r);return`<article class="reg"><button class="ver" data-r="${k}"><h3>${esc(nomeR(r))}</h3><span class="srv">${esc(nomeT(r))}</span><span class="loc">${esc(r.abr||onde(r))}</span><span class="par"><span><span>${br(r.data)}</span><span>${r.geral} ${famDe(r.tipo)&&!(r.mus&&r.org)?temMus(r.tipo)?'Músicos':'Organistas':'Músicos e Organistas'}</span></span></span></button><button class="o vb" data-r="${k}" aria-label="Ver ensaio de ${br(r.data)}"><svg class="ic" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Ver</button><i class="mk">${OK}</i></article>`}).join('');pintaSel(l)}
 /* lixeira */
 const resta=r=>Math.max(1,Math.ceil((r.em+diasLix*864e5-Date.now())/864e5)),noLixo=()=>LIX.filter(r=>r.em+diasLix*864e5>Date.now()),VOLTA='<svg class="ic" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1-.4 4"/></svg>';
 function lixeira(){const l=noLixo();$('rlix').textContent=l.length?`Os relatórios apagados ficam aqui por ${diasLix} dias. Depois, são excluídos de vez.`:!lidoEm&&!LIX.length?'Carregando...':'A lixeira está vazia.';
@@ -204,7 +221,7 @@ function apaga(r){$('sc').innerHTML=`<div class="sh"><h2>Apagar Relatório?</h2>
   try{const n=deServidor((await chama('apagar',{original:{igreja:r.ig[0],data:r.data,tipo:r.tipo,aba:r.aba,linha:r.linha}})).apagado);if(v==versao){versao++;REG=REG.filter(x=>x.id!=r.id);LIX=[n,...LIX.filter(x=>x.lixo!=n.lixo)];guardaReg();store.set('rasc-'+usuario+'-'+r.id,'');if(ed?.id==r.id)novoSem();fecha('sh');fecha('dlg');hist();avisa('Relatório movido para a Lixeira.')}}catch(x){fecha('sh');falhou(x,v)}
   ocupado=false};mostraD('sh')}
 const novoSem=()=>{ed=null;novo()};
-$('regs').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;abre(REG[b.dataset.r])};
+$('regs').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=REG[b.dataset.r];if(!sel)return abre(r);if(!podeSel(r))return;sel.has(r.id)?sel.delete(r.id):sel.add(r.id);pintaSel()};
 const mostra=()=>{const n=meus().filter(r=>passa(r)).length;return n==1?'Mostrar 1 Resultado':`Mostrar ${n} Resultados`};
 function filtros(){$('sc').innerHTML=`<div class="sh"><h2>Filtros</h2><button class="t" id="lt">Limpar Tudo</button></div>${visiveis().map(([k,t])=>`<div class="fi"><div><h3>${t}</h3><p>${esc(val(k)||TOD[k]||'Todos')}</p></div><button class="o" id="fs-${k}" data-k="${k}" aria-label="Selecionar ${t}">Selecionar</button></div>`).join('')}<button class="p" id="ms">${mostra()}</button>`;
  $('lt').onclick=()=>{F={};hist();filtros()};$('ms').onclick=()=>fecha('sh');$('sc').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>opcoes(b.dataset.k))}

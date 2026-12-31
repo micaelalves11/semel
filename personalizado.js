@@ -51,7 +51,7 @@ function editaP(x){fecha('dlg');poeP(x.cfg);aba('n');telaP();scrollTo(0,0)}
 // quem gerou: mostra as escolhas em uma linha curta
 const descP=c=>[c.igr.length?c.igr.length>2?pl(c.igr.length,'Congregação','Congregações'):c.igr.map(ccb).join(', '):c.set.length?c.set.map(s=>rot2('Setor',s)).join(', '):c.reg.length?c.reg.map(r=>rot2('Regional',r)).join(', '):'Todas as Congregações',c.tip.join(', ')].filter(Boolean).join(', '),
  perP=c=>c.de&&c.ate?`${br(c.de)} a ${br(c.ate)}`:c.de?`Desde ${br(c.de)}`:c.ate?`Até ${br(c.ate)}`:'Todo o Período';
-function aba(a){for(const[k,b,s]of[['n','pa-n','p-novo'],['s','pa-s','p-salvos']]){$(b).setAttribute('aria-selected',a==k);$(s).hidden=a!=k}document.querySelector('.barp').hidden=a!='n'}
+function aba(a){for(const[k,b,s]of[['n','pa-n','p-novo'],['s','pa-s','p-salvos']]){$(b).setAttribute('aria-selected',a==k);$(s).hidden=a!=k}document.querySelector('#per .barp').hidden=a!='n'}
 $('pa-n').onclick=()=>aba('n');$('pa-s').onclick=()=>aba('s');
 function listaSalvos(){$('pa-s').innerHTML='Salvos'+(SAL.length?` <b>${SAL.length}</b>`:'');
  $('ps-lista').innerHTML=SAL.length?SAL.map(x=>`<article class="reg"><button type="button" class="ver" data-v="${esc(x.id)}"><h3>${esc(x.c.tit||TITP)}</h3><span class="loc">${esc(descP(x.c))}</span><span class="loc">${perP(x.c)}</span><span class="loc ger">Salvo em ${new Date(x.em).toLocaleDateString('pt-BR')}</span></button><button type="button" class="o vb" data-v="${esc(x.id)}">${OLHO}Ver</button><button type="button" class="ico tira" data-x="${esc(x.id)}" aria-label="Excluir ${esc(x.c.tit||'relatório salvo')}">${LATA}</button></article>`).join(''):'<p class="m2">Nenhum relatório salvo ainda. Ao gerar um relatório, toque em Salvar para ele ficar guardado aqui.</p>'}

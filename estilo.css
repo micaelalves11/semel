@@ -225,3 +225,10 @@ nav .gr{display:grid;gap:2px}nav .gr+.gr{margin-top:8px;padding-top:10px;border-
 /* dica do atendimento: quebra em duas linhas quando a tela e estreita */
 .at{position:relative}#denc{display:none;position:absolute;left:13px;right:13px;bottom:0;height:44px;align-items:center;font-style:normal;font-weight:400;line-height:1.25;color:var(--ink2);pointer-events:none}#enc:placeholder-shown+#denc{display:flex}:root:not([data-tema=dark]) #denc{color:#6B7489}/* exemplos dentro dos campos: todos no mesmo tamanho. O texto digitado fica em 16px, para o iPhone nao dar zoom */
 #denc,textarea::placeholder,input:not([inputmode=numeric])::placeholder{font-size:14px}
+/* selecionar varios relatorios */
+.lsel{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;margin:8px 0 0}#regs{margin-top:8px}.lsel .m2{margin:0}.lsel span{display:flex;gap:18px}.lsel .t{padding:6px 0;font-size:14px;white-space:nowrap}
+.mk{display:none;position:absolute;top:18px;right:18px;width:26px;height:26px;border:2px solid var(--ink2);border-radius:50%;align-items:center;justify-content:center;pointer-events:none}.mk svg{display:none}
+.sel .reg .vb{display:none}.sel .mk{display:flex}.sel .reg.on{border-color:#0B6FA8;box-shadow:inset 0 0 0 1px #0B6FA8}.sel .on .mk{background:#0B6FA8;border-color:#0B6FA8;color:#fff}.sel .on .mk svg{display:block;width:16px;height:16px;margin:0;color:#fff;stroke:#fff;opacity:1;visibility:visible}
+.sel .nao{opacity:.5}.sel .nao .mk{display:none}#hist:not([hidden]){display:flex;flex-direction:column}#hist.sel{min-height:calc(100dvh - 57px - env(safe-area-inset-top))}#hist.sel .rod{padding-bottom:12px}
+#sbar{font-weight:600}#sbar .p{background:#C93238;color:#fff;width:auto;margin:0;min-width:120px}#sbar .p:disabled{opacity:.45}
+.lap{list-style:none;margin:0 0 14px;padding:0;max-height:34vh;overflow:auto;border:1px solid var(--linha);border-radius:10px}.lap li{padding:10px 14px}.lap li+li{border-top:1px solid var(--linha)}.lap b{display:block;font-size:15px;font-weight:600}.lap span{font-size:13px;color:var(--ink2)}
