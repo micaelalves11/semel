@@ -20,7 +20,7 @@ let ed=null,tp='Ensaio Local',usuario='',nome='',q={},cg='',atual=null,F={};
 const store={get(k){try{return localStorage.getItem('semel-'+k)}catch{}},set(k,v){try{localStorage.setItem('semel-'+k,v)}catch{}}};
 const root=document.documentElement;root.dataset.tema=store.get('tema')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
 const rotT=()=>$('tt2').textContent=root.dataset.tema=='dark'?'Tema Claro':'Tema Escuro';rotT();
-$('tema').onclick=()=>{store.set('tema',root.dataset.tema=root.dataset.tema=='dark'?'light':'dark');rotT()};
+$('tema').onclick=()=>{store.set('tema',root.dataset.tema=root.dataset.tema=='dark'?'light':'dark');rotT();if(!$('pref').hidden)telaPref()};
 /* abrir e fechar com transicao suave */
 const tm={},calmo=matchMedia('(prefers-reduced-motion:reduce)');
 function mostraD(x){clearTimeout(tm[x]);$(x).classList.remove('sai');if(!$(x).open){$(x).showModal();$(x).focus()}}
@@ -41,12 +41,12 @@ async function chama(acao,dados={}){
  if(!r.ok)throw new Falha(r.mensagem,r.codigo);return r}
 function deServidor(x){const q={Organistas:x.organistas},ideal={};INST.forEach((n,i)=>q[n]=x.real[IDS[i]]||0);
  for(const f of FAM)for(const g of f.g)ideal[g[0]]=f.sem?0:x.ideal[IDS[INST.indexOf(g[0])]];
- return{id:[x.igreja,x.data,x.tipo].join('|'),ig:IG.find(i=>i[0]==x.igreja)||[x.igreja,'',''],data:x.data,tipo:x.tipo,enc:x.encarregados,obs:x.obs,q,ideal,mus:x.musicos,org:x.organistas,geral:x.geral,aba:x.aba,linha:x.linha,...(x.idLixeira?{lixo:x.idLixeira,em:x.apagadoEm,por:x.apagadoPor}:{})}}
+ return{id:[x.igreja,x.data,x.tipo].join('|'),ig:IG.find(i=>i[0]==x.igreja)||[x.igreja,'',''],data:x.data,tipo:x.tipo,enc:x.encarregados,obs:x.obs,q,ideal,mus:x.musicos,org:x.organistas,vm:x.visMusicos??null,vo:x.visOrganistas??null,min:x.ministerio||null,geral:x.geral,aba:x.aba,linha:x.linha,...(x.idLixeira?{lixo:x.idLixeira,em:x.apagadoEm,por:x.apagadoPor}:{})}}
 const ordena=l=>l.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:a.ig[0].localeCompare(b.ig[0],'pt-BR'));
 let lidoEm=0,versao=0;
 // os ensaios lidos ficam guardados no aparelho: os relatorios abrem na hora e funcionam sem internet
 const guardaReg=()=>{store.set('reg',JSON.stringify(REG.slice(0,400)));store.set('lix',JSON.stringify(LIX.slice(0,100)))};
-function recebe(r){IG=r.igrejas;INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}lidoEm=Date.now();guardaReg()}nome=r.nome||'';store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
+function recebe(r){IG=r.igrejas;INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}lidoEm=Date.now();guardaReg()}nome=r.nome||'';if(r.pref)guardaPref(r.pref);else lePref();store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
 // busca os dados da planilha. modo: 'mostra' (a pessoa pediu), 'quieto' (automatico, sem avisos de erro) ou vazio (ao abrir uma tela)
 let lendo=null,lendoV=-1,visto='';
 function atualiza(modo){if(lendo&&lendoV==versao)return lendo;lendoV=versao;const p=lendo=busca(versao,modo).finally(()=>{if(lendo==p)lendo=null});return p}
@@ -75,11 +75,11 @@ $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s
  try{const r=await chama('entrar',{usuario:u,senha:s,rapido:true});store.set('token',r.token);recebe(r);$('s').value='';entra();if(!r.ensaios)atualiza()}
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
-function entra(v='novo'){$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
+function entra(v){lePref();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
 function sai(m){versao++;for(const k of['token','igrejas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];REG=[];LIX=[];SAL=[];lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
 $('sair').onclick=()=>sai();
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){fecha('mn');if(ed||!$('feito').hidden)novo();ve(b.dataset.v)}};
-function ve(v){$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:telaP})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
+function ve(v){if(v=='novo'&&!ed&&$('feito').hidden){if(store.get(chave()))somas();else limpa()}$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('pref').hidden=v!='pref';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:telaP,pref:telaPref})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
 
 /* congregacao */
 function poeCg(n){cg=n;$('cn').textContent=n||'Selecionar'}
@@ -94,18 +94,27 @@ $('campos').innerHTML=[...FAM,{n:'Organistas',c:'#C2185B',g:[['Organistas']]}].m
 const famDe=t=>t==='Ensaio Geral · Organistas'?'Organistas':FAM.find(f=>!f.sem&&t==='Ensaio Geral · '+f.n)?.n||'',temMus=t=>famDe(t)!='Organistas',temOrg=t=>!famDe(t)||!temMus(t),vale=n=>{const f=famDe(tp);return!f||f==n||!!FAM.find(x=>x.n==f)?.g.flat().includes(n)},qt=n=>vale(n)&&q[n]||0;
 function mostraFam(){const f=famDe(tp);$('obs').placeholder=f?'Opcional':'Se você registrou instrumentos em Outros, discrimine aqui quais são.';document.querySelectorAll('#campos .fam').forEach((s,k)=>s.hidden=!!f&&(FAM[k]?.n||'Organistas')!=f);somas()}
 function por(i,v){v=String(v).replace(/\D/g,'').slice(0,3);v===''?delete q[CAMPOS[i]]:q[CAMPOS[i]]=+v;$('n'+i).value=v;somas()}
-function somas(){const m=soma(INST.map(qt)),o=qt('Organistas');$('tt').innerHTML=[temMus(tp)&&`<span>${m} Músicos</span>`,temOrg(tp)&&`<span>${o} Organistas</span>`].filter(Boolean).join(PT);[...FAM.map(f=>f.g.flat()),['Organistas']].forEach((g,k)=>$('f'+k).textContent=soma(g.map(n=>q[n]||0)))}
+function somas(){const m=soma(INST.map(qt)),o=qt('Organistas');$('tt').innerHTML=[temMus(tp)&&`<span>${m} Músicos</span>`,temOrg(tp)&&`<span>${o} Organistas</span>`].filter(Boolean).join(PT);[...FAM.map(f=>f.g.flat()),['Organistas']].forEach((g,k)=>$('f'+k).textContent=soma(g.map(n=>q[n]||0)));
+ // visitantes: a pessoa informa so eles, e os da comum saem da subtracao
+ $('lvm').hidden=!temMus(tp);$('lvo').hidden=!temOrg(tp);const a=visDe('vm'),b=visDe('vo'),pl=(n,t)=>`${n} ${n==1?t:t+'s'}`;$('fmin').hidden=!minOn();$('tmin').textContent=soma(Object.values(leMin()));$('tvis').textContent=a+b;$('cmm').textContent=a>m||b>o?'Os visitantes passam do total registrado.':'Da comum: '+[temMus(tp)&&pl(m-a,'Músico'),temOrg(tp)&&pl(o-b,'Organista')].filter(Boolean).join(' e ')}
+// ministerio: o quadro aparece nos servicos que a pessoa ligou em Preferencias, e nos ensaios que ja tem essa contagem
+const MIN=[['anciaes','Anciães'],['diaconos','Diáconos'],['cooperadores_oficio','Cooperadores do Ofício'],['cooperadores_jovens','Cooperadores de Jovens'],['encarregados_regionais','Encarregados Regionais'],['encarregados_locais','Encarregados Locais'],['examinadoras','Examinadoras']],GRU=['Ensaio Local','Ensaio Extra','Ensaio Geral'];
+$('lmin').innerHTML=MIN.map(([k,t])=>`<div class="inst"><label for="m-${k}">${t}</label><input id="m-${k}" data-m="${k}" inputmode="numeric" autocomplete="off" placeholder="0"></div>`).join('');
+const minOn=()=>PREF.min.includes(GRU.find(g=>tp.startsWith(g)))||!!ed?.min,leMin=()=>Object.fromEntries(MIN.map(([k])=>[k,+$('m-'+k).value||0])),poeMin=(m={})=>MIN.forEach(([k])=>$('m-'+k).value=m?.[k]||'');
+$('lmin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);somas()});
+const visDe=k=>(k=='vm'?temMus(tp):temOrg(tp))?+$(k).value||0:0;
+for(const k of['vm','vo'])$(k).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);somas()});
 $('campos').oninput=e=>por(e.target.dataset.i,e.target.value);
-$('fe').onkeydown=e=>{if(e.key=='Enter'&&e.target.dataset.i){e.preventDefault();let k=+e.target.dataset.i+1;while(CAMPOS[k]&&!vale(CAMPOS[k]))k++;($('n'+k)||$('enc')).focus()}};
+$('fe').onkeydown=e=>{if(e.key=='Enter'&&e.target.dataset.m){e.preventDefault();const i=MIN.findIndex(m=>m[0]==e.target.dataset.m)+1;$(MIN[i]?'m-'+MIN[i][0]:'enc').focus()}else if(e.key=='Enter'&&/^v[mo]$/.test(e.target.id)){e.preventDefault();$(e.target.id=='vm'&&temOrg(tp)?'vo':minOn()?'m-'+MIN[0][0]:'enc').focus()}else if(e.key=='Enter'&&e.target.dataset.i){e.preventDefault();let k=+e.target.dataset.i+1;while(CAMPOS[k]&&!vale(CAMPOS[k]))k++;($('n'+k)||$(temMus(tp)?'vm':'vo')).focus()}};
 // "Ensaio Geral" abre a escolha das familias e comeca em todas
 const TIPOS=['Ensaio Local','Ensaio Extra','Ensaio Geral · Todas as Famílias','Ensaio Geral · Cordas','Ensaio Geral · Madeiras','Ensaio Geral · Metais','Ensaio Geral · Organistas'];
 function poeTp(t){if(t=='Ensaio Geral')t=TIPOS[2];tp=t;$('fams').hidden=!t.startsWith('Ensaio Geral');$('tipo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t||b.dataset.t=='Ensaio Geral'&&t.startsWith('Ensaio Geral')));mostraFam()}
 $('tipo').onclick=e=>{if(e.target.dataset.t){poeTp(e.target.dataset.t);guarda()}};
-function edita(r){fecha('dlg');limpa();ed=r;poeTudo({cg:r.ig[0],q:r.q,en:r.enc,o:r.obs,d:r.data,tp:r.tipo});volta();$('tf').textContent='Editar Ensaio';$('bc').hidden=false;ve('novo')}
+function edita(r){fecha('dlg');limpa();ed=r;poeTudo({cg:r.ig[0],q:r.q,vm:r.vm??'',vo:r.vo??'',min:r.min,en:r.enc,o:r.obs,d:r.data,tp:r.tipo});volta();$('tf').textContent='Editar Ensaio';$('bc').hidden=false;ve('novo')}
 /* rascunho: guardado neste aparelho a cada alteracao, um por usuario (e um por ensaio em edicao) */
 const chave=()=>'rasc-'+usuario+'-'+(ed?ed.id:'novo'),solta=()=>{store.set(chave(),'');$('ra').hidden=true};
-function guarda(){const x={cg,q,tp,en:$('enc').value,o:$('obs').value,d:$('data').value};store.set(chave(),ed||cg||Object.keys(q).length||x.en||x.o||x.d&&x.d!=hoje()?JSON.stringify(x):'')}
-function poeTudo(x){poeCg(IG.some(i=>i[0]==x.cg)?x.cg:'');CAMPOS.forEach((n,i)=>por(i,x.q[n]??''));$('enc').value=x.en||'';$('obs').value=x.o||'';$('data').value=x.d||hoje();poeTp(x.tp||'Ensaio Local')}
+function guarda(){const x={cg,q,tp,vm:$('vm').value,vo:$('vo').value,min:leMin(),en:$('enc').value,o:$('obs').value,d:$('data').value};store.set(chave(),ed||cg||Object.keys(q).length||x.vm||x.vo||soma(Object.values(x.min))||x.en||x.o||x.d&&x.d!=hoje()?JSON.stringify(x):'')}
+function poeTudo(x){$('vm').value=x.vm??'';$('vo').value=x.vo??'';poeMin(x.min);poeCg(IG.some(i=>i[0]==x.cg)?x.cg:'');CAMPOS.forEach((n,i)=>por(i,x.q[n]??''));$('enc').value=x.en||'';$('obs').value=x.o||'';$('data').value=x.d||hoje();poeTp(x.tp||'Ensaio Local')}
 function volta(){try{const x=JSON.parse(store.get(chave())||'null');if(x){poeTudo(x);$('ra').hidden=false}}catch{}}
 // app deixado aberto de um dia para o outro: formulario ainda vazio passa para a data de hoje
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){$('data').max=hoje();if(usuario&&!ed&&!store.get(chave()))$('data').value=hoje()}});
@@ -113,19 +122,20 @@ const novo=()=>{limpa();volta()};
 $('fe').addEventListener('input',guarda);
 $('rd').onclick=()=>{solta();const r=ed;limpa();if(r)edita(r)};
 $('bc').onclick=()=>{solta();novo();ve('hist')};
-function limpa(){ed=null;$('ra').hidden=true;poeTp('Ensaio Local');$('tf').textContent='Registrar Ensaio';$('bc').hidden=true;q={};CAMPOS.forEach((_,i)=>por(i,''));$('obs').value='';$('enc').value='';$('data').value=$('data').max=hoje();const l=IG;poeCg(l.length==1?l[0][0]:'');$('erro').hidden=true;$('feito').hidden=true;$('fe').hidden=false;$('barra').hidden=false}
+function limpa(){ed=null;poeMin();$('vm').value=$('vo').value='';$('ra').hidden=true;poeTp('Ensaio Local');$('tf').textContent='Registrar Ensaio';$('bc').hidden=true;q={};CAMPOS.forEach((_,i)=>por(i,''));$('obs').value='';$('enc').value='';$('data').value=$('data').max=hoje();const l=IG;poeCg(l.length==1?l[0][0]:l.some(i=>i[0]==PREF.cg)?PREF.cg:'');$('erro').hidden=true;$('feito').hidden=true;$('fe').hidden=false;$('barra').hidden=false}
 const erra=t=>{$('erro').textContent=t;$('erro').hidden=false;$('erro').scrollIntoView({block:'center'})};
 function trava(x){$('fe').inert=x;$('bs').disabled=$('bc').disabled=$('bm').disabled=x;$('bs').textContent=x?'Salvando...':'Salvar'}
 $('fe').onsubmit=e=>{e.preventDefault();if($('bs').disabled)return;const i=IG.find(x=>x[0]==cg),d=$('data').value;
- const m=!i?['Selecione a congregação.','cong']:!soma(CAMPOS.map(qt))?[temMus(tp)?'Preencha a quantidade de pelo menos um instrumento.':'Preencha a quantidade de organistas.','n'+CAMPOS.findIndex(vale)]:!$('enc').value.trim()?['Informe quem fez o atendimento do ensaio.','enc']:qt('Outros')&&!$('obs').value.trim()?['Você registrou instrumentos em Outros. Escreva nas observações quais são.','obs']:!d?['Informe a data do ensaio.','data']:d>hoje()?['A data do ensaio não pode ser futura.','data']:REG.some(r=>r.id!=ed?.id&&r.ig[0]==i[0]&&r.data==d&&r.tipo==tp)?[`Já existe um ${tp} desta congregação nesta data.`,'data']:0;
+ const m=!i?['Selecione a congregação.','cong']:!soma(CAMPOS.map(qt))?[temMus(tp)?'Preencha a quantidade de pelo menos um instrumento.':'Preencha a quantidade de organistas.','n'+CAMPOS.findIndex(vale)]:visDe('vm')>soma(INST.map(qt))?['Os músicos visitantes não podem passar do total de músicos.','vm']:visDe('vo')>qt('Organistas')?['Os organistas visitantes não podem passar do total de organistas.','vo']:!$('enc').value.trim()?['Informe quem fez o atendimento do ensaio.','enc']:qt('Outros')&&!$('obs').value.trim()?['Você registrou instrumentos em Outros. Escreva nas observações quais são.','obs']:!d?['Informe a data do ensaio.','data']:d>hoje()?['A data do ensaio não pode ser futura.','data']:REG.some(r=>r.id!=ed?.id&&r.ig[0]==i[0]&&r.data==d&&r.tipo==tp)?[`Já existe um ${tp} desta congregação nesta data.`,'data']:0;
  if(m){erra(m[0]);$(m[1]).focus({preventScroll:!/^n\d/.test(m[1])&&m[1]!='cong'});return}$('erro').hidden=true;resumo(i,d)};
 function resumo(i,d){const m=soma(INST.map(qt)),o=qt('Organistas');
- $('sc').innerHTML=`<div class="sh"><h2>${ed?'Confirmar Alterações':'Confirmar Envio'}</h2></div><dl class="res">${[['Congregação',i[0]],['Data do Ensaio',ext(d)],['Serviço',tp],['Atendimento',$('enc').value.trim()],...(temMus(tp)?[['Músicos',m]]:[]),...(temOrg(tp)?[['Organistas',o]]:[]),...(famDe(tp)?[]:[['Total Geral',m+o]])].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><button class="p vd" id="ok">Confirmar e Enviar</button><button class="t cheio" id="rev">Voltar e Revisar</button>`;
+ $('sc').innerHTML=`<div class="sh"><h2>${ed?'Confirmar Alterações':'Confirmar Envio'}</h2></div><dl class="res">${[['Congregação',i[0]],['Data do Ensaio',ext(d)],['Serviço',tp],['Atendimento',$('enc').value.trim()],...(temMus(tp)?[['Músicos',m]]:[]),...(temOrg(tp)?[['Organistas',o]]:[]),...(famDe(tp)?[]:[['Total Geral',m+o]]),...(temMus(tp)?[['Músicos Visitantes',visDe('vm')]]:[]),...(temOrg(tp)?[['Organistas Visitantes',visDe('vo')]]:[]),...(minOn()?[['Ministério',soma(Object.values(leMin()))]]:[])].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><button class="p vd" id="ok">Confirmar e Enviar</button><button class="t cheio" id="rev">Voltar e Revisar</button>`;
  $('rev').onclick=()=>fecha('sh');$('ok').onclick=()=>{fecha('sh');envia(i,d)};mostraD('sh')}
 async function envia(i,d){if($('bs').disabled)return;
  const era=ed,v=versao,real={};INST.forEach((n,k)=>real[IDS[k]]=qt(n));
+ const semVis=era&&!temVis(era)&&$('vm').value===''&&$('vo').value==='';
  trava(true);let r;
- try{r=deServidor((await chama('salvar',{ensaio:{igreja:i[0],data:d,tipo:tp,real,organistas:qt('Organistas'),encarregados:$('enc').value.trim(),obs:$('obs').value.trim()},original:era?{igreja:era.ig[0],data:era.data,tipo:era.tipo,aba:era.aba,linha:era.linha}:null})).ensaio)}
+ try{r=deServidor((await chama('salvar',{ensaio:{igreja:i[0],data:d,tipo:tp,real,organistas:qt('Organistas'),visMusicos:semVis||!temMus(tp)?null:visDe('vm'),visOrganistas:semVis||!temOrg(tp)?null:visDe('vo'),ministerio:minOn()?leMin():null,encarregados:$('enc').value.trim(),obs:$('obs').value.trim()},original:era?{igreja:era.ig[0],data:era.data,tipo:era.tipo,aba:era.aba,linha:era.linha}:null})).ensaio)}
  catch(x){trava(false);if(v!=versao)return;if(x.codigo=='sessao')return sai(x.message+' O que você preencheu está guardado no rascunho.');erra(x.codigo=='rede'?x.message+' O que você preencheu está guardado neste aparelho.':x.message);return}
  trava(false);if(v!=versao)return;versao++;solta();ed=null;REG=ordena([r,...REG.filter(x=>x.id!=era?.id&&x.id!=r.id)]);guardaReg();
  $('feito').innerHTML=`${OK}<h1>${era?'Ensaio Atualizado':'Ensaio Registrado'}</h1><p class="meta"><span>${esc(i[0])}</span>${PT}<span>${br(d)}</span></p><button class="p" id="fv">Ver Relatório</button><button class="t" id="fn">Registrar Outro</button>`;
@@ -184,7 +194,7 @@ const sit=(real,id)=>id==null?'':real>id*1.05+1e-9?'acima':real<id*.95-1e-9?'aba
 const pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%', LEG=[['acima','Acima do Ideal'],['abaixo','Abaixo do Ideal'],['ok','Dentro do Ideal (Até 5%)']];
 const num=x=>x==null?'-':String(x).replace('.',',');
 const ext=d=>`${+d.slice(8)} de ${MES[d.slice(5,7)-1]} de ${d.slice(0,4)}`;
-const info=r=>[['Data',ext(r.data)],['Serviço',r.tipo],...(temMus(r.tipo)||r.mus?[['Total de Músicos',r.mus]]:[]),...(temOrg(r.tipo)||r.org?[['Total de Organistas',r.org]]:[]),...(famDe(r.tipo)&&!(r.mus&&r.org)?[]:[['Total Geral',r.geral]]),['Atendimento',r.enc]];
+const info=r=>temVis(r)?[['Data',ext(r.data)],['Serviço',r.tipo],['Atendimento',r.enc]]:[['Data',ext(r.data)],['Serviço',r.tipo],...(temMus(r.tipo)||r.mus?[['Total de Músicos',r.mus]]:[]),...(temOrg(r.tipo)||r.org?[['Total de Organistas',r.org]]:[]),...(famDe(r.tipo)&&!(r.mus&&r.org)?[]:[['Total Geral',r.geral]]),['Atendimento',r.enc]];
 root.style.setProperty('--ccb',`url(${CCB})`);
 // ideal de cada familia, sobre o total de musicos
 const META={Cordas:.5,Madeiras:.25,Metais:.25,Outros:0},d1=x=>Math.round(x*10)/10,metaF=(f,r)=>famDe(r.tipo)==f.n?r.mus:famDe(r.tipo)?0:Math.round(META[f.n]*r.mus);
@@ -195,14 +205,18 @@ const famsDe=r=>{const u=famDe(r.tipo);return FAM.filter(f=>!u||f.n==u||naipe(f,
 // a planilha calcula o ideal para a orquestra completa. Em um ensaio de uma familia so, ele e ajustado na mesma proporcao para somar o total dela
 const idealDe=(r,f,g)=>{const id=r.ideal[g[0]],u=famDe(r.tipo);if(id==null||!u)return id;if(f.n!=u)return 0;const t=soma(f.g.map(x=>r.ideal[x[0]]||0));return t?Math.round(id*r.mus/t):id};
 const tabela=r=>!famsDe(r).length?'':`<table><thead><tr><th>Instrumento</th><th class="n">Real</th><th class="n">Ideal</th></tr></thead><tbody>${famsDe(r).map(f=>`<tr class="f" style="--c:${f.c}"><td>${f.n} <span>${pc(naipe(f,r),r.mus)}</span></td><td class="n">${num(naipe(f,r))}</td><td class="n">${num(metaF(f,r))}</td></tr>`+f.g.map(g=>{const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);return g.map((n,j)=>`<tr class="in${r.q[n]?' pre':''}"><td>${n}${r.q[n]?'<span class="so">, presente</span>':''}</td><td class="n"><span class="id ${sit(s,id)}">${num(r.q[n]||0)}</span></td>${j?'':`<td class="n" rowspan="${g.length}"><span class="idl">${num(id)}</span></td>`}</tr>`).join('')}).join('')).join('')}</tbody></table><div class="leg"><span><i class="bol"></i>Presente no Ensaio</span>${LEG.map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join('')}</div>`;
-const corpo=r=>`<div class="cab2"><i></i><div><h3>${esc(ccb(r.ig[0]))}</h3>${local(r)}</div></div><dl>${info(r).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${tabela(r)}<section class="obs"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5zM15 20v-4h4M8.5 9h7M8.5 12.5h4"/></svg>Observações</h3><p>${esc(r.obs||'Nenhuma observação registrada.')}</p></section>`;
+// da comum = total menos visitantes. Os ensaios sem essa informacao nao mostram a tabela
+const temVis=r=>r.vm!=null||r.vo!=null,divVis=r=>{const m=temMus(r.tipo)||r.mus,o=temOrg(r.tipo)||r.org,a=r.vm||0,b=r.vo||0;return[...(m?[['Músicos',r.mus,r.mus-a,a]]:[]),...(o?[['Organistas',r.org,r.org-b,b]]:[]),...(m&&o?[['Total Geral',r.geral,r.geral-a-b,a+b]]:[])].map(l=>[...l,pc(l[3],l[1])])},CABV=['Total','Da Comum','Visitantes','% Visit.'];
+const tabVis=r=>!temVis(r)?'':`<table class="cp vis"><thead><tr><th>Comum e Visitantes</th>${CABV.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>${divVis(r).map(([n,...v],i)=>`<tr${i==2?' class="f tz"':''}><td>${n}</td>${v.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const tabMin=r=>!r.min?'':`<table class="cp"><thead><tr><th>Ministério</th><th class="n">Quant.</th></tr></thead><tbody>${MIN.map(([k,t])=>`<tr${r.min[k]?'':' class="ze"'}><td>${t}</td><td class="n">${r.min[k]||0}</td></tr>`).join('')}<tr class="f tm"><td>Total</td><td class="n">${soma(MIN.map(([k])=>r.min[k]||0))}</td></tr></tbody></table>`;
+const corpo=r=>`<div class="cab2"><i></i><div><h3>${esc(ccb(r.ig[0]))}</h3>${local(r)}</div></div><dl>${info(r).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${tabVis(r)}${tabela(r)}${tabMin(r)}<section class="obs"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5zM15 20v-4h4M8.5 9h7M8.5 12.5h4"/></svg>Observações</h3><p>${esc(r.obs||'Nenhuma observação registrada.')}</p></section>`;
 function abre(r){atual=r;$('bsal').hidden=true;$('dlg').classList.remove('dper');$('bed').hidden=!!r.lixo;
  $('rel').innerHTML=corpo(r)+`<button class="fimr${r.lixo?'':' ap'}" id="bap">${r.lixo?VOLTA+'Recuperar Relatório':'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Apagar Relatório'}</button>`;$('bap').onclick=()=>r.lixo?recupera(r,$('bap')):apaga(r);
  mostraD('dlg');$('dlg').scrollTop=0}
 $('fechar').onclick=()=>fecha('dlg');for(const x of['dlg','sh','mn'])$(x).onclick=e=>{if(e.target==$(x))fecha(x)};
 $('bed').onclick=()=>atual.per?editaP(atual):edita(atual);
 $('bpdf').onclick=()=>pdf(atual);
-const AZUL=[4,61,96],COR={acima:[196,0,26],abaixo:[240,145,0],ok:[3,139,89]},FAIXA={fontStyle:'bold',textColor:[4,61,96],fillColor:[255,200,62]},lim=t=>String(t).replace(/[^\n\x20-\xff]/g,'');
+const AZUL=[4,61,96],FAZ={fontStyle:'bold',textColor:[4,61,96],fillColor:[220,233,243]},COR={acima:[196,0,26],abaixo:[240,145,0],ok:[3,139,89]},FAIXA={fontStyle:'bold',textColor:[4,61,96],fillColor:[255,200,62]},lim=t=>String(t).replace(/[^\n\x20-\xff]/g,'');
 // folha com cabecalho, tabelas, quadro de texto e rodape, usada pelos dois relatorios
 function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=16,W=178,pt=[0,0,0],f={d,L,W,pt};
  const S=f.S=(t,c,b)=>d.setFont('helvetica',b?'bold':'normal').setFontSize(t).setTextColor(...c);
@@ -211,18 +225,56 @@ function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}
  S(11,AZUL,1).text('SEMEL',194,17,{align:'right'});d.setDrawColor(212,217,226).setLineWidth(.3).line(L,29.5,194,29.5);
  f.dados=(l,y)=>{let alto=0;l.forEach(([a,b],i)=>{if(i%3==0&&i){y+=11.5+alto;alto=0}const x=L+[0,62,124][i%3];S(8,AZUL).text(a,x,y);const t=S(10,pt,1).splitTextToSize(lim(b),l.length==1?W:58);d.text(t,x,y+4.6);alto=Math.max(alto,(t.length-1)*4.2)});return y+9.5+alto};
  f.tab=(y,head,body,larg,centro,o)=>{d.autoTable({startY:y,...(o?.W?{tableWidth:o.W}:{}),margin:{left:o?.L??L,right:o?.W?210-o.L-o.W:L,top:16,bottom:o?.pv?13.5:16},theme:'plain',head:o?.cab||[head],body,styles:{fontSize:o?.s||9,cellPadding:{vertical:o?.pv||1.02,horizontal:2.5},lineColor:[212,217,226],lineWidth:{bottom:.2},textColor:0,valign:'middle'},headStyles:{textColor:AZUL},columnStyles:larg,rowPageBreak:'avoid',didParseCell:c=>{if(c.section=='head'&&centro.includes(c.column.index)){c.cell.styles.halign='center';if(o?.ap)c.cell.styles.cellPadding={vertical:o.pv,horizontal:.3}}},didDrawCell:c=>{if(c.cell.raw?.tem){d.setFillColor(...AZUL);d.circle(c.cell.x+3.4,c.cell.y+c.cell.height/2,.5,'F')}}});return d.lastAutoTable.finalY};
- f.instr=(r,y)=>{if(!famsDe(r).length)return y-6;const body=[];for(const f of famsDe(r)){body.push([{content:`${f.n} (${pc(naipe(f,r),r.mus)})`,styles:FAIXA},{content:num(naipe(f,r)),styles:FAIXA},{content:num(metaF(f,r)),styles:FAIXA}]);
-   for(const g of f.g){const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);g.forEach((n,j)=>{const tem=!!r.q[n],row=[{content:n,tem,styles:{cellPadding:{top:1.02,bottom:1.02,left:5.5,right:2.5}}},{content:num(r.q[n]||0),styles:{textColor:COR[sit(s,id)]||0,fontStyle:'bold'}}];if(!j)row.push({content:num(id),rowSpan:g.length,styles:{textColor:COR.ok,fontStyle:'bold'}});body.push(row)})}}
-  y=f.tab(y,['Instrumento','Real','Ideal'],body,{1:{cellWidth:28,halign:'center'},2:{cellWidth:28,halign:'center'}},[1,2])+6;
+ f.instr=(r,y)=>{const Z=f.pv;if(!famsDe(r).length)return y-6;const body=[];for(const f of famsDe(r)){body.push([{content:`${f.n} (${pc(naipe(f,r),r.mus)})`,styles:FAIXA},{content:num(naipe(f,r)),styles:FAIXA},{content:num(metaF(f,r)),styles:FAIXA}]);
+   for(const g of f.g){const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);g.forEach((n,j)=>{const tem=!!r.q[n],row=[{content:n,tem,styles:{cellPadding:{top:Z,bottom:Z,left:5.5,right:2.5}}},{content:num(r.q[n]||0),styles:{textColor:COR[sit(s,id)]||0,fontStyle:'bold'}}];if(!j)row.push({content:num(id),rowSpan:g.length,styles:{textColor:COR.ok,fontStyle:'bold'}});body.push(row)})}}
+  y=f.tab(y,['Instrumento','Real','Ideal'],body,{1:{cellWidth:28,halign:'center'},2:{cellWidth:28,halign:'center'}},[1,2],Z==1.02?0:{pv:Z})+6;
   S(8.5,pt);d.setFillColor(...AZUL);d.circle(L+1.4,y-1,.5,'F');d.text('Presente no Ensaio',L+4.4,y);LEG.forEach(([c,t],i)=>{const x=L+(i+1)*43;d.setFillColor(...COR[c]);d.roundedRect(x,y-2.4,2.8,2.8,.6,.6,'F');d.text(t,x+4.4,y)});return y};
  f.quadro=(tit,texto,y)=>{let o=S(9,pt).splitTextToSize(lim(texto),W-10);if(y+20>283){d.addPage();y=16}
   for(let p=0;o.length;p++){const k=Math.max(1,Math.floor((283-y-13)/4.4)),l=o.slice(0,k);o=o.slice(k);d.setFillColor(234,243,248);d.roundedRect(L,y,W,11.5+l.length*4.4,1.8,1.8,'F');S(9,AZUL,1).text(p?tit+' (Continuação)':tit,L+5,y+6.3);S(9,pt);l.forEach((t,i)=>d.text(t,L+5,y+11.6+i*4.4));y+=11.5+l.length*4.4;if(o.length){d.addPage();y=16}}return y};
  f.fim=()=>{const n=d.getNumberOfPages(),ag=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});for(let i=1;i<=n;i++){d.setPage(i);S(8,AZUL).text('SEMEL. Gerado em '+ag,L,291);d.text(`Página ${i} de ${n}`,194,291,{align:'right'})}return d};
  return f}
-function fazPDF(r){const f=folha(ccb(r.ig[0]),onde(r)),y=f.instr(r,f.dados(info(r),37));f.quadro('Observações',r.obs||'Nenhuma observação registrada.',y+6);return f.fim()}
+function fazPDF(r){const f=folha(ccb(r.ig[0]),onde(r));f.pv=r.min?.8:1.02;let y=f.dados(info(r),37);const m=r.min,v=temVis(r),y0=y;
+ if(v){const c={cellWidth:m?17:28,halign:'center'};y=f.tab(y,['Comum e Visitantes',...CABV],divVis(r).map((l,i)=>i==2?l.map(v=>({content:String(v),styles:FAZ})):l),{1:c,2:c,3:c,4:c},[1,2,3,4],m?{L:f.L,W:104,pv:1.02,ap:1}:0)+4}
+ // ministerio ao lado, para o relatorio continuar em uma pagina
+ if(m){const{d,L,S}=f,X=v?L+113:L,w=v?65:80,LL=[75,43,148];let Y=y0+4.4;S(9,LL,1).text('Ministério',X,Y);d.text(String(soma(MIN.map(([k])=>m[k]||0))),X+w,Y,{align:'right'});d.setDrawColor(200,188,232).setLineWidth(.3).line(X,Y+1.4,X+w,Y+1.4);for(const[k,t]of MIN){Y+=3.8;S(8.5,f.pt).text(t,X,Y+1.2);d.text(String(m[k]||0),X+w,Y+1.2,{align:'right'})}Y+=2.5;if(v)d.setDrawColor(176,188,204).setLineWidth(.3).line(L+108.5,y0+1,L+108.5,Y);y=Math.max(y,Y+3)}y=f.instr(r,y);f.quadro('Observações',r.obs||'Nenhuma observação registrada.',y+6);return f.fim()}
+/* preferencias: nome, e-mail, senha e o jeito de usar o app. Quem grava na planilha e o servidor, so na linha da propria pessoa */
+const PADRAO={min:[],cg:'',tela:'novo'};let PREF={...PADRAO};
+function lePref(){try{PREF={...PADRAO,...JSON.parse(store.get('pref-'+usuario)||'{}')}}catch{PREF={...PADRAO}}}
+function guardaPref(p){PREF={...PADRAO,...p};store.set('pref-'+usuario,JSON.stringify(PREF))}
+async function mudaPref(x){const antes=PREF,v=versao;guardaPref({...PREF,...x});telaPref();try{await chama('preferencias',{pref:PREF})}catch(e){if(v!=versao)return;guardaPref(antes);telaPref();falhou(e,v)}}
+function acessoDe(){const r=[...new Set(IG.map(i=>i[2]))],s=[...new Set(IG.map(i=>i[1]))];return IG.length==1?ccb(IG[0][0]):r.length==1&&INT.includes('r|'+r[0])?`${rot2('Regional',r[0])}, ${IG.length} congregações`:s.length==1?`${rot2('Setor',s[0])}, ${IG.length} congregações`:IG.length+' congregações'}
+function telaPref(){const li=(t,v,k)=>`<div class="fi"><div><h3>${t}</h3><p>${esc(v)}</p></div>${k?`<button type="button" class="o" data-e="${k}" aria-label="Alterar ${t}">Alterar</button>`:''}</div>`,tm=store.get('tema')||'',seg=(k,v,l)=>`<div class="seg s${l.length}" role="group">${l.map(([x,t])=>`<button type="button" data-${k}="${x}" aria-pressed="${v==x}">${t}</button>`).join('')}</div>`;
+ $('pfc').innerHTML=`<section class="card fim pf"><h2>Seus dados</h2><div>${li('Nome',nome||'Não informado','nome')}${li('E-mail',usuario,'email')}${li('Senha','••••••••','senha')}${li('Acesso',acessoDe())}</div></section>
+ <section class="card fim pf"><h2>Contagem de ministério</h2><p class="m2">Mostra o quadro Ministério ao registrar estes tipos de Ensaio.</p><div>${GRU.map(g=>`<button type="button" class="chv" role="switch" data-g="${g}" aria-checked="${PREF.min.includes(g)}"><span>${g}</span><i></i></button>`).join('')}</div></section>
+ <section class="card fim pf"><h2>Ao abrir o app</h2><div class="rotp"><span class="rot">Tela inicial</span>${seg('tl',PREF.tela,[['novo','Registrar'],['hist','Relatórios']])}</div>${IG.length>1?`<div>${li('Congregação já selecionada',IG.some(i=>i[0]==PREF.cg)?PREF.cg:'Nenhuma','cg')}</div>`:''}</section>
+ <section class="card fim pf"><h2>Tema</h2>${seg('tm',tm,[['light','Claro'],['dark','Escuro'],['','Automático']])}</section>`}
+$('pfc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.g)mudaPref({min:PREF.min.includes(d.g)?PREF.min.filter(x=>x!=d.g):[...PREF.min,d.g]});
+ else if(d.tl)mudaPref({tela:d.tl});
+ else if('tm'in d){store.set('tema',d.tm);root.dataset.tema=d.tm||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');rotT();telaPref()}
+ else if(d.e=='cg')escolheCg();else if(d.e)alteraDado(d.e)};
+function escolheCg(){const l=['',...IG.map(i=>i[0])];$('sc').innerHTML=`<div class="sh"><h2>Congregação já selecionada</h2></div>${l.length>9?'<input id="cb" placeholder="Buscar" aria-label="Buscar congregação">':''}${l.map(v=>`<button class="op" data-o="${esc(v)}" aria-pressed="${v==PREF.cg}"><span>${esc(v||'Nenhuma')}</span>${OK}</button>`).join('')}`;
+ const os=$('sc').querySelectorAll('.op');if($('cb'))$('cb').oninput=e=>os.forEach(o=>o.hidden=!norm(o.dataset.o).includes(norm(e.target.value)));os.forEach(o=>o.onclick=()=>{fecha('sh');mudaPref({cg:o.dataset.o})});mostraD('sh')}
+// o que esta errado no formulario: [mensagem, campo]
+function erroDado(k,a,s){if(k=='nome')return!a&&['Escreva o seu nome.','pa'];
+ if(k=='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a))return['Escreva um e-mail válido.','pa'];if(k=='email'&&a.toLowerCase()==usuario.toLowerCase())return['Este já é o seu e-mail.','pa'];
+ if(!s)return['Digite a senha atual.','ps'];if(k=='email')return;
+ return a.length<6?['A senha nova precisa ter pelo menos 6 caracteres.','pa']:a!=$('pb').value?['As duas senhas novas estão diferentes.','pb']:a==s&&['A senha nova é igual à atual.','pa']}
+function alteraDado(k){const cp=(id,t,x)=>`<label><span>${t}</span><input id="${id}" ${x}></label>`,sen=(id,t,a)=>cp(id,t,`type="password" autocomplete="${a}" maxlength="60"`);
+ $('sc').innerHTML=`<form id="pff" class="pff" novalidate><div class="sh"><h2>${{nome:'Alterar Nome',email:'Alterar E-mail',senha:'Alterar Senha'}[k]}</h2></div>${k=='nome'?cp('pa','Nome','maxlength="80" autocomplete="name"'):k=='email'?cp('pa','E-mail novo','type="email" autocomplete="off" autocapitalize="none" maxlength="120"')+sen('ps','Senha atual','current-password')+'<p class="dica">Depois de alterar, você sairá do app e entrará de novo com o e-mail novo.</p>':sen('ps','Senha atual','current-password')+sen('pa','Senha nova','new-password')+sen('pb','Repita a senha nova','new-password')}<p id="pe" class="erro" role="alert" hidden></p><button class="p" id="pok">Salvar</button><button type="button" class="t cheio" id="pcx">Cancelar</button></form>`;
+ if(k=='nome')$('pa').value=nome;$('pcx').onclick=()=>fecha('sh');$('pff').oninput=()=>$('pe').hidden=true;
+ $('pff').onsubmit=async e=>{e.preventDefault();if($('pok').disabled)return;const a=k=='senha'?$('pa').value:$('pa').value.trim(),s=$('ps')?.value||'',x=erroDado(k,a,s),mal=(t,c)=>{$('pe').textContent=t;$('pe').hidden=false;if(c)$(c).focus()};
+  if(x)return mal(...x);const v=versao;$('pok').disabled=true;$('pok').textContent='Salvando...';
+  try{const r=await chama('perfil',{[k]:a,...(k=='nome'?{}:{senhaAtual:s})});if(v!=versao)return;fecha('sh');if(k=='email')return trocouEmail(a);
+   if(r.token)store.set('token',r.token);if(k=='nome'){nome=a;store.set('nome',a)}telaPref();avisa(k=='nome'?'Nome alterado.':'Senha alterada.')}
+  catch(z){if(v!=versao)return;if(z.codigo=='sessao'){fecha('sh');return sai(z.message)}mal(z.message);$('pok').disabled=false;$('pok').textContent='Salvar'}};
+ mostraD('sh')}
+// os rascunhos deste aparelho passam para o e-mail novo, e a pessoa entra de novo
+function trocouEmail(a){const de='semel-rasc-'+usuario+'-';try{for(const c of Object.keys(localStorage).filter(c=>c.startsWith(de))){localStorage.setItem('semel-rasc-'+a+'-'+c.slice(de.length),localStorage.getItem(c));localStorage.removeItem(c)}}catch{}
+ usuario=a;store.set('usuario',a);guardaPref(PREF);sai();avisa('E-mail alterado. Entre com o e-mail novo.')}
 // aviso de versao nova: ao tocar, reabre na mesma tela. O que estava preenchido volta pelo rascunho
 function novidade(){$('nov').hidden=false}
-const telaAgora=()=>$('app').hidden?'':['hist','per','lix'].find(k=>!$(k).hidden)||'novo';
+const telaAgora=()=>$('app').hidden?'':['hist','per','lix','pref'].find(k=>!$(k).hidden)||'novo';
 $('novb').onclick=()=>{if($('bs').disabled||ocupado)return;try{sessionStorage.setItem('semel-volta',telaAgora()||'login')}catch{}$('novb').disabled=true;$('novb').textContent='Atualizando...';location.reload()};
 // o gerador de PDF e pesado: carrega depois que a tela ja abriu
 let libs;const carregaPDF=()=>libs??=['vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js'].reduce((p,u)=>p.then(()=>new Promise((ok,nao)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=nao;document.head.append(s)})),Promise.resolve()).catch(e=>{libs=null;throw e});
@@ -249,5 +301,5 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,tinha=!!sw.cont
  setTimeout(confere,2500);document.addEventListener('visibilitychange',confere);setInterval(confere,600000)}
 
 /* abertura: quem ja entrou volta direto, mesmo sem internet, e os dados sao atualizados em seguida */
-if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');REG=JSON.parse(store.get('reg')||'[]');LIX=JSON.parse(store.get('lix')||'[]');INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra();if(['hist','lix','per'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
+if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');REG=JSON.parse(store.get('reg')||'[]');LIX=JSON.parse(store.get('lix')||'[]');INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra(v=='novo'?v:'');if(['hist','lix','per','pref'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
 else $('u').value=store.get('usuario')||'';

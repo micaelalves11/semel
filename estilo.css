@@ -191,3 +191,13 @@ tr.pre td:first-child::before{content:"";position:absolute;left:10px;top:50%;wid
 .lst ul{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-size:15px}.lst li{break-inside:avoid;padding:3px 0;line-height:1.3}.filt{display:grid;grid-template-columns:1fr 1fr;gap:20px}.filt .lst ul{columns:1}.filt h3{font-size:14px;white-space:nowrap}#rel .ext dd{font-size:15px}#rel .nums td.n,#rel .nums th.n{width:80px}
 /* linha entre informacoes lado a lado */
 .filt{gap:0}.filt>*{padding-right:12px}.filt>*+*{padding:0 0 0 14px;border-left:1px solid color-mix(in srgb,var(--ink2) 35%,var(--sup))}@media(max-width:400px){.filt h3{font-size:13px}}@media(min-width:561px){.duo{gap:26px 0}.duo>div:not(:only-of-type){padding-right:20px}.duo>div~div{padding:0 0 0 20px;border-left:1px solid color-mix(in srgb,var(--ink2) 35%,var(--sup))}}
+/* visitantes */
+:root{--com:#0B6FA8;--vis:#12A594}:root[data-tema=dark]{--com:#4C8DE0}#cmm{font-size:14px;color:var(--ink2);padding:2px 16px 12px}.cp.vis td.n,.cp.vis th.n{width:62px}.cp.vis th[colspan]{font-weight:600;color:var(--tit)}.cp.vis .g{border-left:1px solid color-mix(in srgb,var(--ink2) 35%,var(--sup))}
+@media(max-width:560px){.cp.vis td.n,.cp.vis th.n{width:50px;font-size:13px}}
+/* amarelo so nos instrumentos: total em azul, visitantes em verde-agua, ausentes em vermelho e lilas */
+:root:root tr.f.tz td{background:#DCE9F3;color:#043D60;border-color:#C3D7E6}:root:root tr.f.fv td{background:#FADCDD;color:#9E1F24;border-color:#F0C4C6}:root:root tr.f.fl td{background:#E6DFF6;color:#4B2B94;border-color:#D3C8EC}:root:root #fvis h2{background:#CFEFEA;color:#0B5A50}
+:root[data-tema=dark]:root tr.f.tz td{background:#0B4A73;color:#fff;border-color:#0B4A73}:root[data-tema=dark]:root tr.f.fv td{background:#74292D;color:#fff;border-color:#74292D}:root[data-tema=dark]:root tr.f.fl td{background:#4A3685;color:#fff;border-color:#4A3685}:root[data-tema=dark]:root #fvis h2{background:#0D6B60;color:#fff}
+.abas button b{background:#0B6FA8!important;color:#fff!important}
+/* preferencias e ministerio */
+nav [data-v=pref]{--k:#0D7C70}.pf{gap:6px}.pf h2{margin-bottom:2px}.pf .seg{margin-top:6px}.pf .s3{grid-template-columns:repeat(3,1fr)}.pf .s2{grid-template-columns:1fr 1fr}.pf .fi p{white-space:normal;overflow-wrap:anywhere}.pf .fi:last-child,.pf .chv:last-child{border-bottom:0}.pf .chv{min-height:52px;width:100%}.pf .rotp{margin-top:4px}.pff{display:grid;gap:14px}.pff .p{margin-top:2px!important;position:static!important}#sc .pff input{margin-block:0}
+:root:root tr.f.tm td,:root:root #fmin h2{background:#E6DFF6;color:#4B2B94;border-color:#D3C8EC}:root[data-tema=dark]:root tr.f.tm td,:root[data-tema=dark]:root #fmin h2{background:#4A3685;color:#fff;border-color:#4A3685}
