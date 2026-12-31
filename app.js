@@ -7,7 +7,7 @@ const FAM=[
  {n:'Metais',c:'#E07B00',g:[['Cornet','Trompete'],['Flugelhorn','Trompa'],['Trombone','Trombonito'],['Barítono','Euphonio'],['Tuba']]},
  {n:'Outros',c:'#7B4FD6',g:[['Outros']],sem:1}];
 const INST=FAM.flatMap(f=>f.g.flat()), CAMPOS=[...INST,'Organistas'];
-// nome de cada instrumento na planilha, na mesma ordem de INST
+// nome de cada instrumento no sistema, na mesma ordem de INST
 const IDS='violino viola violoncelo flauta oboe oboedamore coneingles fagote clarinete clarinetealto clarinetebaixo saxofonesoprano saxofonealto saxofonetenor saxofonebaritono cornet trompete flugelhorn trompa trombone trombonito baritono eufonio tuba outros'.split(' ');
 const soma=a=>a.reduce((x,y)=>x+y,0);
 let SAL=[],LIX=[],diasLix=30,INT=[]; // INT: setores e regionais que o usuario ve por inteiro
@@ -25,20 +25,25 @@ $('tema').onclick=()=>{store.set('tema',root.dataset.tema=root.dataset.tema=='da
 const tm={},calmo=matchMedia('(prefers-reduced-motion:reduce)');
 function mostraD(x){clearTimeout(tm[x]);$(x).classList.remove('sai');if(!$(x).open){$(x).showModal();$(x).focus()}}
 function fecha(x){const d=$(x);if(!d.open)return;d.classList.add('sai');clearTimeout(tm[x]);tm[x]=setTimeout(()=>{d.close();d.classList.remove('sai')},calmo.matches?0:220)}
-$('bm').onclick=()=>{$('quem').textContent=nome||usuario;$('mail').textContent=nome?usuario:'';horaSinc();mostraD('mn')};
-const horaSinc=()=>$('hs').textContent=lidoEm?'Atualizado às '+new Date(lidoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Buscar dados novos da planilha';
-$('sinc').onclick=async()=>{const b=$('sinc');if(b.disabled)return;b.disabled=true;b.classList.add('gira');$('hs').textContent='Sincronizando...';const v=versao;if(lendo)await lendo;const ok=await atualiza('mostra');b.disabled=false;b.classList.remove('gira');horaSinc();fecha('mn');if(ok&&v==versao)avisa('Dados sincronizados com a planilha.')};
+$('bm').onclick=()=>{$('quem').textContent=nome||usuario;$('mail').textContent=nome?usuario:'';mostraD('mn')};
+// hora da ultima leitura do sistema: no rodape de todas as telas e em Configuracoes. Continua valendo sem internet
+const horaLida=()=>{const t=+store.get('lido');if(!t)return'';const d=new Date(t),h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()==new Date().toDateString()?'às '+h:`em ${d.toLocaleDateString('pt-BR')} às ${h}`},
+ pintaHora=()=>{const h=horaLida();document.querySelectorAll('.rod').forEach(p=>p.textContent=h?'Atualizado '+h:'');if($('hs')&&!$('sinc').disabled)$('hs').textContent=h?'Atualizado '+h:'Ainda não atualizado'},
+ leu=()=>{lidoEm=Date.now();store.set('lido',String(lidoEm));pintaHora()};
+async function sincroniza(){const b=$('sinc');if(b.disabled)return;b.disabled=true;b.classList.add('gira');$('hs').textContent='Sincronizando...';const v=versao;if(lendo)await lendo;const ok=await atualiza('mostra');if(v!=versao)return;const c=$('sinc');if(c){c.disabled=false;c.classList.remove('gira')}pintaHora();if(ok)avisa('Dados sincronizados.')}
 $('fm').onclick=()=>fecha('mn');
 
-/* conexao com a planilha */
+/* conexao com o sistema */
 class Falha extends Error{constructor(m,codigo){super(m);this.codigo=codigo}}
 async function chama(acao,dados={}){
- if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.SEMEL_API||''))throw new Falha('Falta colar o endereço do Apps Script no arquivo config.js.');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.SEMEL_API||''))throw new Falha('O sistema ainda não foi configurado.');
  let r;const corta=new AbortController,t=setTimeout(()=>corta.abort(),60000);
- // sem cabecalho de JSON de proposito: assim o navegador nao faz a consulta previa que o Apps Script recusa
+ // sem cabecalho de JSON de proposito: assim o navegador nao faz a consulta previa que o servidor recusa
  try{r=await(await fetch(window.SEMEL_API,{method:'POST',body:JSON.stringify({acao,token:store.get('token')||'',...dados}),signal:corta.signal})).json()}
- catch{throw new Falha('Sem conexão com a planilha. Confira a internet e tente de novo.','rede')}finally{clearTimeout(t)}
- if(!r.ok)throw new Falha(r.mensagem,r.codigo);return r}
+ catch{throw new Falha('Sem conexão com o sistema. Confira a internet e tente de novo.','rede')}finally{clearTimeout(t)}
+ if(!r.ok)throw new Falha(semInterno(r.mensagem),r.codigo);return r}
+// os avisos do servidor nunca mostram como o sistema funciona por dentro
+function semInterno(m=''){return/\b(aba|colunas?)\b/i.test(m)?'Não foi possível concluir. Avise o responsável pelo sistema.':m.replace(/A plani\w+ está ocupada/,'O sistema está ocupado').replace(/\bna plani\w+/g,'no sistema').replace(/\bplani\w+/g,'sistema')}
 function deServidor(x){const q={Organistas:x.organistas},ideal={};INST.forEach((n,i)=>q[n]=x.real[IDS[i]]||0);
  for(const f of FAM)for(const g of f.g)ideal[g[0]]=f.sem?0:x.ideal[IDS[INST.indexOf(g[0])]];
  return{id:[x.igreja,x.data,x.tipo].join('|'),ig:IG.find(i=>i[0]==x.igreja)||[x.igreja,'',''],data:x.data,tipo:x.tipo,enc:x.encarregados,obs:x.obs,q,ideal,mus:x.musicos,org:x.organistas,vm:x.visMusicos??null,vo:x.visOrganistas??null,min:x.ministerio||null,geral:x.geral,aba:x.aba,linha:x.linha,...(x.idLixeira?{lixo:x.idLixeira,em:x.apagadoEm,por:x.apagadoPor}:{})}}
@@ -46,14 +51,14 @@ const ordena=l=>l.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:a.ig[0].localeCom
 let lidoEm=0,versao=0;
 // os ensaios lidos ficam guardados no aparelho: os relatorios abrem na hora e funcionam sem internet
 const guardaReg=()=>{store.set('reg',JSON.stringify(REG.slice(0,400)));store.set('lix',JSON.stringify(LIX.slice(0,100)))};
-function recebe(r){IG=r.igrejas;INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}lidoEm=Date.now();guardaReg()}nome=r.nome||'';if(r.pref)guardaPref(r.pref);else lePref();store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
-// busca os dados da planilha. modo: 'mostra' (a pessoa pediu), 'quieto' (automatico, sem avisos de erro) ou vazio (ao abrir uma tela)
+function recebe(r){IG=r.igrejas;INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}leu();guardaReg()}nome=r.nome||'';if(r.pref)guardaPref(r.pref);else lePref();store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
+// busca os dados do sistema. modo: 'mostra' (a pessoa pediu), 'quieto' (automatico, sem avisos de erro) ou vazio (ao abrir uma tela)
 let lendo=null,lendoV=-1,visto='';
 function atualiza(modo){if(lendo&&lendoV==versao)return lendo;lendoV=versao;const p=lendo=busca(versao,modo).finally(()=>{if(lendo==p)lendo=null});return p}
 async function busca(v,modo){try{const r=await chama('dados');if(v!=versao||$('app').hidden)return false;
-  // nada mudou na planilha: nao redesenha a tela
-  const agora=v+JSON.stringify([r.usuario,r.nome,r.igrejas,r.inteiros,r.ensaios,r.lixeira,r.salvos]);if(agora==visto){lidoEm=Date.now();return true}
-  visto=agora;recebe(r);if(cg?!IG.some(i=>i[0]==cg):IG.length==1){const tinha=cg;poeCg(IG.length==1?IG[0][0]:'');if(tinha)avisa('A congregação escolhida mudou na planilha. Confira antes de salvar.')}
+  // nada mudou no sistema: nao redesenha a tela
+  const agora=v+JSON.stringify([r.usuario,r.nome,r.igrejas,r.inteiros,r.ensaios,r.lixeira,r.salvos]);if(agora==visto){leu();return true}
+  visto=agora;recebe(r);if(cg?!IG.some(i=>i[0]==cg):IG.length==1){const tinha=cg;poeCg(IG.length==1?IG[0][0]:'');if(tinha)avisa('A congregação escolhida mudou. Confira antes de salvar.')}
   if(!$('hist').hidden)hist();if(!$('lix').hidden)lixeira();if(!$('per').hidden)telaP();return true}
  catch(e){if(v!=versao)return false;if(e.codigo=='sessao')sai(e.message);else if(modo=='mostra')avisa(e.message);else if($('novo').hidden){if(!REG.length)$('resumo').textContent=e.message;else if(modo!='quieto')avisa(e.message)}return false}}
 // quase em tempo real: a cada minuto com o app aberto e em uso, e sempre que a pessoa volta para ele
@@ -75,10 +80,11 @@ $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s
  try{const r=await chama('entrar',{usuario:u,senha:s,rapido:true});store.set('token',r.token);recebe(r);$('s').value='';entra();if(!r.ensaios)atualiza()}
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
-function entra(v){lePref();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
-function sai(m){versao++;for(const k of['token','igrejas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];REG=[];LIX=[];SAL=[];lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
+function entra(v){lePref();pintaHora();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
+function sai(m){versao++;for(const k of['lido','token','igrejas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];REG=[];LIX=[];SAL=[];lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
 $('sair').onclick=()=>sai();
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){fecha('mn');if(ed||!$('feito').hidden)novo();ve(b.dataset.v)}};
+function vai(v){if($('bs').disabled)return;fecha('mn');if(ed||!$('feito').hidden)novo();ve(v)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)vai(b.dataset.v)};$('eu').onclick=()=>vai('pref');$('casa').onclick=()=>vai('novo');
 function ve(v){if(v=='novo'&&!ed&&$('feito').hidden){if(store.get(chave()))somas();else limpa()}$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('pref').hidden=v!='pref';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:telaP,pref:telaPref})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
 
 /* congregacao */
@@ -110,12 +116,14 @@ $('fe').onkeydown=e=>{if(e.key=='Enter'&&e.target.dataset.m){e.preventDefault();
 const TIPOS=['Ensaio Local','Ensaio Extra','Ensaio Geral · Todas as Famílias','Ensaio Geral · Cordas','Ensaio Geral · Madeiras','Ensaio Geral · Metais','Ensaio Geral · Organistas'];
 function poeTp(t){if(t=='Ensaio Geral')t=TIPOS[2];tp=t;$('fams').hidden=!t.startsWith('Ensaio Geral');$('tipo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t||b.dataset.t=='Ensaio Geral'&&t.startsWith('Ensaio Geral')));mostraFam()}
 $('tipo').onclick=e=>{if(e.target.dataset.t){poeTp(e.target.dataset.t);guarda()}};
-function edita(r){fecha('dlg');limpa();ed=r;poeTudo({cg:r.ig[0],q:r.q,vm:r.vm??'',vo:r.vo??'',min:r.min,en:r.enc,o:r.obs,d:r.data,tp:r.tipo});volta();$('tf').textContent='Editar Ensaio';$('bc').hidden=false;ve('novo')}
+function edita(r){fecha('dlg');limpa();ed=r;poeTudo({cg:r.ig[0],q:r.q,vm:r.vm??'',vo:r.vo??'',min:r.min,en:r.enc,o:r.obs,d:r.data,tp:r.tipo});baseEd=JSON.stringify(telaR());volta();$('tf').textContent='Editar Ensaio';$('bc').hidden=false;ve('novo')}
 /* rascunho: guardado neste aparelho a cada alteracao, um por usuario (e um por ensaio em edicao) */
 const chave=()=>'rasc-'+usuario+'-'+(ed?ed.id:'novo'),solta=()=>{store.set(chave(),'');$('ra').hidden=true};
-function guarda(){const x={cg,q,tp,vm:$('vm').value,vo:$('vo').value,min:leMin(),en:$('enc').value,o:$('obs').value,d:$('data').value};store.set(chave(),ed||cg||Object.keys(q).length||x.vm||x.vo||soma(Object.values(x.min))||x.en||x.o||x.d&&x.d!=hoje()?JSON.stringify(x):'')}
+// so vira rascunho quando ha algum dado: igreja, servico e data sozinhos nao contam. Na edicao, so quando algo mudou
+let baseEd='';const telaR=()=>({cg,q,tp,vm:$('vm').value,vo:$('vo').value,min:leMin(),en:$('enc').value,o:$('obs').value,d:$('data').value}),temDado=x=>!!(Object.values(x.q||{}).some(v=>+v)||+x.vm||+x.vo||soma(Object.values(x.min||{}))||(x.en||'').trim()||(x.o||'').trim());
+function guarda(){const x=telaR(),t=JSON.stringify(x);store.set(chave(),(ed?t!=baseEd:temDado(x))?t:'')}
 function poeTudo(x){$('vm').value=x.vm??'';$('vo').value=x.vo??'';poeMin(x.min);poeCg(IG.some(i=>i[0]==x.cg)?x.cg:'');CAMPOS.forEach((n,i)=>por(i,x.q[n]??''));$('enc').value=x.en||'';$('obs').value=x.o||'';$('data').value=x.d||hoje();poeTp(x.tp||'Ensaio Local')}
-function volta(){try{const x=JSON.parse(store.get(chave())||'null');if(x){poeTudo(x);$('ra').hidden=false}}catch{}}
+function volta(){try{const x=JSON.parse(store.get(chave())||'null');if(x&&(ed||temDado(x))){poeTudo(x);$('ra').hidden=false}else if(x)store.set(chave(),'')}catch{}}
 // app deixado aberto de um dia para o outro: formulario ainda vazio passa para a data de hoje
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){$('data').max=hoje();if(usuario&&!ed&&!store.get(chave()))$('data').value=hoje()}});
 const novo=()=>{limpa();volta()};
@@ -200,17 +208,18 @@ root.style.setProperty('--ccb',`url(${CCB})`);
 const META={Cordas:.5,Madeiras:.25,Metais:.25,Outros:0},d1=x=>Math.round(x*10)/10,metaF=(f,r)=>famDe(r.tipo)==f.n?r.mus:famDe(r.tipo)?0:Math.round(META[f.n]*r.mus);
 const ccb=n=>/^ccb\b/i.test(n)?n:'CCB '+n,rot2=(p,n)=>n&&(norm(n).startsWith(norm(p))?n:p+' '+n),onde=r=>[rot2('Setor',r.ig[1]),rot2('Regional',r.ig[2])].filter(Boolean).join(', '),local=r=>`<p class="loc">${esc(onde(r))}</p>`;
 const naipe=(f,r)=>d1(soma(f.g.flat().map(n=>r.q[n]||0)));
-// familias do relatorio: em um Ensaio Geral de uma familia so, apenas ela (e outra que tenha alguem registrado na planilha)
+// familias do relatorio: em um Ensaio Geral de uma familia so, apenas ela (e outra que tenha alguem registrado no sistema)
 const famsDe=r=>{const u=famDe(r.tipo);return FAM.filter(f=>!u||f.n==u||naipe(f,r))};
-// a planilha calcula o ideal para a orquestra completa. Em um ensaio de uma familia so, ele e ajustado na mesma proporcao para somar o total dela
+// o sistema calcula o ideal para a orquestra completa. Em um ensaio de uma familia so, ele e ajustado na mesma proporcao para somar o total dela
 const idealDe=(r,f,g)=>{const id=r.ideal[g[0]],u=famDe(r.tipo);if(id==null||!u)return id;if(f.n!=u)return 0;const t=soma(f.g.map(x=>r.ideal[x[0]]||0));return t?Math.round(id*r.mus/t):id};
-const tabela=r=>!famsDe(r).length?'':`<table><thead><tr><th>Instrumento</th><th class="n">Real</th><th class="n">Ideal</th></tr></thead><tbody>${famsDe(r).map(f=>`<tr class="f" style="--c:${f.c}"><td>${f.n} <span>${pc(naipe(f,r),r.mus)}</span></td><td class="n">${num(naipe(f,r))}</td><td class="n">${num(metaF(f,r))}</td></tr>`+f.g.map(g=>{const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);return g.map((n,j)=>`<tr class="in${r.q[n]?' pre':''}"><td>${n}${r.q[n]?'<span class="so">, presente</span>':''}</td><td class="n"><span class="id ${sit(s,id)}">${num(r.q[n]||0)}</span></td>${j?'':`<td class="n" rowspan="${g.length}"><span class="idl">${num(id)}</span></td>`}</tr>`).join('')}).join('')).join('')}</tbody></table><div class="leg"><span><i class="bol"></i>Presente no Ensaio</span>${LEG.map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join('')}</div>`;
+const semId=r=>!!famDe(r.tipo);
+const tabela=r=>!famsDe(r).length?'':`<table><thead><tr><th>Instrumento</th><th class="n">${semId(r)?'Quant.':'Real</th><th class="n">Ideal'}</th></tr></thead><tbody>${famsDe(r).map(f=>`<tr class="f" style="--c:${f.c}"><td>${f.n} <span>${pc(naipe(f,r),r.mus)}</span></td><td class="n">${num(naipe(f,r))}</td>${semId(r)?'':`<td class="n">${num(metaF(f,r))}</td>`}</tr>`+f.g.map(g=>{const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);return g.map((n,j)=>`<tr class="in${r.q[n]?' pre':''}"><td>${n}${r.q[n]?'<span class="so">, presente</span>':''}</td><td class="n"><span class="id ${semId(r)?'':sit(s,id)}">${num(r.q[n]||0)}</span></td>${j||semId(r)?'':`<td class="n" rowspan="${g.length}"><span class="idl">${num(id)}</span></td>`}</tr>`).join('')}).join('')).join('')}</tbody></table><div class="leg"><span><i class="bol"></i>Presente no Ensaio</span>${semId(r)?'':LEG.map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join('')}</div>`;
 // da comum = total menos visitantes. Os ensaios sem essa informacao nao mostram a tabela
 const temVis=r=>r.vm!=null||r.vo!=null,divVis=r=>{const m=temMus(r.tipo)||r.mus,o=temOrg(r.tipo)||r.org,a=r.vm||0,b=r.vo||0;return[...(m?[['Músicos',r.mus,r.mus-a,a]]:[]),...(o?[['Organistas',r.org,r.org-b,b]]:[]),...(m&&o?[['Total Geral',r.geral,r.geral-a-b,a+b]]:[])].map(l=>[...l,pc(l[3],l[1])])},CABV=['Total','Da Comum','Visitantes','% Visit.'];
 const tabVis=r=>!temVis(r)?'':`<table class="cp vis"><thead><tr><th>Comum e Visitantes</th>${CABV.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>${divVis(r).map(([n,...v],i)=>`<tr${i==2?' class="f tz"':''}><td>${n}</td>${v.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const tabMin=r=>!r.min?'':`<table class="cp"><thead><tr><th>Ministério</th><th class="n">Quant.</th></tr></thead><tbody>${MIN.map(([k,t])=>`<tr${r.min[k]?'':' class="ze"'}><td>${t}</td><td class="n">${r.min[k]||0}</td></tr>`).join('')}<tr class="f tm"><td>Total</td><td class="n">${soma(MIN.map(([k])=>r.min[k]||0))}</td></tr></tbody></table>`;
 const corpo=r=>`<div class="cab2"><i></i><div><h3>${esc(ccb(r.ig[0]))}</h3>${local(r)}</div></div><dl>${info(r).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${tabVis(r)}${tabela(r)}${tabMin(r)}<section class="obs"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5zM15 20v-4h4M8.5 9h7M8.5 12.5h4"/></svg>Observações</h3><p>${esc(r.obs||'Nenhuma observação registrada.')}</p></section>`;
-function abre(r){atual=r;$('bsal').hidden=true;$('dlg').classList.remove('dper');$('bed').hidden=!!r.lixo;
+function abre(r){atual=r;$('bsal').hidden=true;$('dlg').classList.remove('dper');$('rel').classList.remove('lar');$('bed').hidden=!!r.lixo;
  $('rel').innerHTML=corpo(r)+`<button class="fimr${r.lixo?'':' ap'}" id="bap">${r.lixo?VOLTA+'Recuperar Relatório':'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Apagar Relatório'}</button>`;$('bap').onclick=()=>r.lixo?recupera(r,$('bap')):apaga(r);
  mostraD('dlg');$('dlg').scrollTop=0}
 $('fechar').onclick=()=>fecha('dlg');for(const x of['dlg','sh','mn'])$(x).onclick=e=>{if(e.target==$(x))fecha(x)};
@@ -225,10 +234,10 @@ function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}
  S(11,AZUL,1).text('SEMEL',194,17,{align:'right'});d.setDrawColor(212,217,226).setLineWidth(.3).line(L,29.5,194,29.5);
  f.dados=(l,y)=>{let alto=0;l.forEach(([a,b],i)=>{if(i%3==0&&i){y+=11.5+alto;alto=0}const x=L+[0,62,124][i%3];S(8,AZUL).text(a,x,y);const t=S(10,pt,1).splitTextToSize(lim(b),l.length==1?W:58);d.text(t,x,y+4.6);alto=Math.max(alto,(t.length-1)*4.2)});return y+9.5+alto};
  f.tab=(y,head,body,larg,centro,o)=>{d.autoTable({startY:y,...(o?.W?{tableWidth:o.W}:{}),margin:{left:o?.L??L,right:o?.W?210-o.L-o.W:L,top:16,bottom:o?.pv?13.5:16},theme:'plain',head:o?.cab||[head],body,styles:{fontSize:o?.s||9,cellPadding:{vertical:o?.pv||1.02,horizontal:2.5},lineColor:[212,217,226],lineWidth:{bottom:.2},textColor:0,valign:'middle'},headStyles:{textColor:AZUL},columnStyles:larg,rowPageBreak:'avoid',didParseCell:c=>{if(c.section=='head'&&centro.includes(c.column.index)){c.cell.styles.halign='center';if(o?.ap)c.cell.styles.cellPadding={vertical:o.pv,horizontal:.3}}},didDrawCell:c=>{if(c.cell.raw?.tem){d.setFillColor(...AZUL);d.circle(c.cell.x+3.4,c.cell.y+c.cell.height/2,.5,'F')}}});return d.lastAutoTable.finalY};
- f.instr=(r,y)=>{const Z=f.pv;if(!famsDe(r).length)return y-6;const body=[];for(const f of famsDe(r)){body.push([{content:`${f.n} (${pc(naipe(f,r),r.mus)})`,styles:FAIXA},{content:num(naipe(f,r)),styles:FAIXA},{content:num(metaF(f,r)),styles:FAIXA}]);
-   for(const g of f.g){const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);g.forEach((n,j)=>{const tem=!!r.q[n],row=[{content:n,tem,styles:{cellPadding:{top:Z,bottom:Z,left:5.5,right:2.5}}},{content:num(r.q[n]||0),styles:{textColor:COR[sit(s,id)]||0,fontStyle:'bold'}}];if(!j)row.push({content:num(id),rowSpan:g.length,styles:{textColor:COR.ok,fontStyle:'bold'}});body.push(row)})}}
-  y=f.tab(y,['Instrumento','Real','Ideal'],body,{1:{cellWidth:28,halign:'center'},2:{cellWidth:28,halign:'center'}},[1,2],Z==1.02?0:{pv:Z})+6;
-  S(8.5,pt);d.setFillColor(...AZUL);d.circle(L+1.4,y-1,.5,'F');d.text('Presente no Ensaio',L+4.4,y);LEG.forEach(([c,t],i)=>{const x=L+(i+1)*43;d.setFillColor(...COR[c]);d.roundedRect(x,y-2.4,2.8,2.8,.6,.6,'F');d.text(t,x+4.4,y)});return y};
+ f.instr=(r,y)=>{const Z=f.pv,si=semId(r);if(!famsDe(r).length)return y-6;const body=[];for(const f of famsDe(r)){body.push([{content:`${f.n} (${pc(naipe(f,r),r.mus)})`,styles:FAIXA},{content:num(naipe(f,r)),styles:FAIXA},...(si?[]:[{content:num(metaF(f,r)),styles:FAIXA}])]);
+   for(const g of f.g){const s=soma(g.map(n=>r.q[n]||0)),id=idealDe(r,f,g);g.forEach((n,j)=>{const tem=!!r.q[n],row=[{content:n,tem,styles:{cellPadding:{top:Z,bottom:Z,left:5.5,right:2.5}}},{content:num(r.q[n]||0),styles:{textColor:!si&&COR[sit(s,id)]||0,fontStyle:'bold'}}];if(!j&&!si)row.push({content:num(id),rowSpan:g.length,styles:{textColor:COR.ok,fontStyle:'bold'}});body.push(row)})}}
+  y=f.tab(y,si?['Instrumento','Quantidade']:['Instrumento','Real','Ideal'],body,{1:{cellWidth:28,halign:'center'},2:{cellWidth:28,halign:'center'}},[1,2],Z==1.02?0:{pv:Z})+6;
+  S(8.5,pt);d.setFillColor(...AZUL);d.circle(L+1.4,y-1,.5,'F');d.text('Presente no Ensaio',L+4.4,y);if(!si)LEG.forEach(([c,t],i)=>{const x=L+(i+1)*43;d.setFillColor(...COR[c]);d.roundedRect(x,y-2.4,2.8,2.8,.6,.6,'F');d.text(t,x+4.4,y)});return y};
  f.quadro=(tit,texto,y)=>{let o=S(9,pt).splitTextToSize(lim(texto),W-10);if(y+20>283){d.addPage();y=16}
   for(let p=0;o.length;p++){const k=Math.max(1,Math.floor((283-y-13)/4.4)),l=o.slice(0,k);o=o.slice(k);d.setFillColor(234,243,248);d.roundedRect(L,y,W,11.5+l.length*4.4,1.8,1.8,'F');S(9,AZUL,1).text(p?tit+' (Continuação)':tit,L+5,y+6.3);S(9,pt);l.forEach((t,i)=>d.text(t,L+5,y+11.6+i*4.4));y+=11.5+l.length*4.4;if(o.length){d.addPage();y=16}}return y};
  f.fim=()=>{const n=d.getNumberOfPages(),ag=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});for(let i=1;i<=n;i++){d.setPage(i);S(8,AZUL).text('SEMEL. Gerado em '+ag,L,291);d.text(`Página ${i} de ${n}`,194,291,{align:'right'})}return d};
@@ -237,7 +246,7 @@ function fazPDF(r){const f=folha(ccb(r.ig[0]),onde(r));f.pv=r.min?.8:1.02;let y=
  if(v){const c={cellWidth:m?17:28,halign:'center'};y=f.tab(y,['Comum e Visitantes',...CABV],divVis(r).map((l,i)=>i==2?l.map(v=>({content:String(v),styles:FAZ})):l),{1:c,2:c,3:c,4:c},[1,2,3,4],m?{L:f.L,W:104,pv:1.02,ap:1}:0)+4}
  // ministerio ao lado, para o relatorio continuar em uma pagina
  if(m){const{d,L,S}=f,X=v?L+113:L,w=v?65:80,LL=[75,43,148];let Y=y0+4.4;S(9,LL,1).text('Ministério',X,Y);d.text(String(soma(MIN.map(([k])=>m[k]||0))),X+w,Y,{align:'right'});d.setDrawColor(200,188,232).setLineWidth(.3).line(X,Y+1.4,X+w,Y+1.4);for(const[k,t]of MIN){Y+=3.8;S(8.5,f.pt).text(t,X,Y+1.2);d.text(String(m[k]||0),X+w,Y+1.2,{align:'right'})}Y+=2.5;if(v)d.setDrawColor(176,188,204).setLineWidth(.3).line(L+108.5,y0+1,L+108.5,Y);y=Math.max(y,Y+3)}y=f.instr(r,y);f.quadro('Observações',r.obs||'Nenhuma observação registrada.',y+6);return f.fim()}
-/* preferencias: nome, e-mail, senha e o jeito de usar o app. Quem grava na planilha e o servidor, so na linha da propria pessoa */
+/* preferencias: nome, e-mail, senha e o jeito de usar o app. Quem grava no sistema e o servidor, so na linha da propria pessoa */
 const PADRAO={min:[],cg:'',tela:'novo'};let PREF={...PADRAO};
 function lePref(){try{PREF={...PADRAO,...JSON.parse(store.get('pref-'+usuario)||'{}')}}catch{PREF={...PADRAO}}}
 function guardaPref(p){PREF={...PADRAO,...p};store.set('pref-'+usuario,JSON.stringify(PREF))}
@@ -247,8 +256,10 @@ function telaPref(){const li=(t,v,k)=>`<div class="fi"><div><h3>${t}</h3><p>${es
  $('pfc').innerHTML=`<section class="card fim pf"><h2>Seus dados</h2><div>${li('Nome',nome||'Não informado','nome')}${li('E-mail',usuario,'email')}${li('Senha','••••••••','senha')}${li('Acesso',acessoDe())}</div></section>
  <section class="card fim pf"><h2>Contagem de ministério</h2><p class="m2">Mostra o quadro Ministério ao registrar estes tipos de Ensaio.</p><div>${GRU.map(g=>`<button type="button" class="chv" role="switch" data-g="${g}" aria-checked="${PREF.min.includes(g)}"><span>${g}</span><i></i></button>`).join('')}</div></section>
  <section class="card fim pf"><h2>Ao abrir o app</h2><div class="rotp"><span class="rot">Tela inicial</span>${seg('tl',PREF.tela,[['novo','Registrar'],['hist','Relatórios']])}</div>${IG.length>1?`<div>${li('Congregação já selecionada',IG.some(i=>i[0]==PREF.cg)?PREF.cg:'Nenhuma','cg')}</div>`:''}</section>
- <section class="card fim pf"><h2>Tema</h2>${seg('tm',tm,[['light','Claro'],['dark','Escuro'],['','Automático']])}</section>`}
+ <section class="card fim pf"><h2>Sincronização</h2><div class="fi"><div><h3>Dados do sistema</h3><p id="hs"></p></div><button type="button" class="o" id="sinc"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.4-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.3L3 16M3 21v-5h5"/></svg>Sincronizar</button></div></section>
+ <section class="card fim pf"><h2>Tema</h2>${seg('tm',tm,[['light','Claro'],['dark','Escuro'],['','Automático']])}</section>`;pintaHora()}
 $('pfc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id=='sinc')return sincroniza();
  if(d.g)mudaPref({min:PREF.min.includes(d.g)?PREF.min.filter(x=>x!=d.g):[...PREF.min,d.g]});
  else if(d.tl)mudaPref({tela:d.tl});
  else if('tm'in d){store.set('tema',d.tm);root.dataset.tema=d.tm||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');rotT();telaPref()}

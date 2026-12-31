@@ -1,6 +1,6 @@
 // Guarda os arquivos do site para ele abrir rápido e também sem internet.
 // Quando o site pede ("confere"), compara com o GitHub. Se algo mudou, troca tudo de uma vez e avisa.
-// Os dados da planilha não passam por aqui.
+// Os dados dos ensaios não passam por aqui.
 const CACHE = 'semel-7';
 const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'personalizado.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'icons/icone-192.png'];
