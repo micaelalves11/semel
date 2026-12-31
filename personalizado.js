@@ -107,10 +107,10 @@ function analisa(l,uma,v=mostrarP){const t=l[0].tipo,so=famDe(t),n=l.length,tm=t
    a.fam=fam;a.rosca=v('fam');a.ideal=v('ide');
    if(v('fal')){a.falta=gs.filter(x=>x.d<=-.5).sort((x,y)=>x.d-y.d).slice(0,5).map(x=>[x.n,-x.d]);a.sobra=gs.filter(x=>x.d>=.5).sort((x,y)=>y.d-x.d).slice(0,5).map(x=>[x.n,x.d])}}
   // uma familia so nao tem ideal nem rosca: mostra os instrumentos dela
-  else if(v('comp')){const f=FAM.find(f=>f.n==so);if(f){a.corF=f.c;a.comp=f.g.flat().map(i=>[i,dec(soma(l.map(r=>r.q[i]||0))/n)]).filter(z=>z[1]).sort((x,y)=>y[1]-x[1]);if(!a.comp.length)a.comp=0}}
+  else if(v('comp')){const f=FAM.find(f=>f.n==so);if(f){a.corF=f.c;a.comp=[...f.g.flat(),'Outros'].map(i=>[i,dec(soma(l.map(r=>r.q[i]||0))/n)]).filter(z=>z[1]).sort((x,y)=>y[1]-x[1]);if(!a.comp.length)a.comp=0}}
   if(v('aus')){a.nunca=gs.filter(x=>!x.v).map(x=>x.n);a.pouco=gs.filter(x=>x.v&&x.v<n/2).sort((x,y)=>x.v-y.v).map(x=>[x.n,x.v])}}
  // lista de instrumentos: soma do periodo. Os que dividem o mesmo ideal ficam juntos
- if(tm&&v('lis')){const gs=FAM.filter(f=>!so||f.n==so).flatMap(f=>f.g.map(g=>{const c=l.filter(r=>idealDe(r,f,g)!=null);return{id:so||f.sem||!c.length?null:dec(soma(c.map(r=>idealDe(r,f,g)))),i:g.map(i=>[i,soma(l.map(r=>r.q[i]||0)),pc(l.filter(r=>r.q[i]).length,n)])}})),m=(soma(gs.map(g=>g.i.length))+1)/2;
+ if(tm&&v('lis')){const gs=FAM.filter(f=>!so||f.n==so||f.sem).flatMap(f=>f.g.map(g=>{const c=l.filter(r=>idealDe(r,f,g)!=null);return{id:so||f.sem||!c.length?null:dec(soma(c.map(r=>idealDe(r,f,g)))),i:g.map(i=>[i,soma(l.map(r=>r.q[i]||0)),pc(l.filter(r=>r.q[i]).length,n)])}})),m=(soma(gs.map(g=>g.i.length))+1)/2;
   let k=0;a.lis={so:!!so,p:[[],[]],nota:`${n>1?`Soma dos ${n} ensaios. `:''}Presença em % dos ensaios.`};for(const g of gs){a.lis.p[so||k<m?0:1].push(g);k+=g.i.length}a.lis.p=a.lis.p.filter(p=>p.length);const o=total(l,'org'),q=(v,t)=>`${v} ${v==1?t:t+'s'}`;a.lis.tot='Total: '+q(tm,'Músico')+(so?'':' e '+q(o,'Organista'))}
  if(v('rank')){const k=porIgreja(l,q=>{const c=q.filter(temVis);return[...medias(q),c.length&&v('vis')?dec(soma(c.map(r=>(r.vm||0)+(r.vo||0)))/c.length):null]});if(k.length>1)a.rank=k.sort((x,y)=>(y[2]??-1)-(x[2]??-1)||y[4]-x[4])}
  return a}
@@ -181,7 +181,7 @@ const fatias=l=>{l=l.filter(z=>z.t);const s=soma(l.map(z=>z.t));l.forEach(z=>{z.
 function graficosDe(r){const so=famDe(r.tipo);if(!so)return 0;const org=so=='Organistas',f=FAM.find(f=>f.n==so),un=n=>n+' '+(org?n==1?'Organista':'Organistas':n==1?'Músico':'Músicos'),g={org,rot:org?'Organistas':'Músicos',tot:org?r.org:r.mus,ori:origem(r)},
   // os ultimos ensaios do mesmo servico, na mesma congregacao, ate este
   ant=REG.filter(x=>x.tipo==r.tipo&&gk(x)==gk(r)&&x.data<r.data).sort((a,b)=>a.data<b.data?-1:1),ser=[...ant.slice(-11),r];
- if(f){const q=f.g.flat().map(n=>[n,r.q[n]||0,ant.length?dec(soma(ant.map(x=>x.q[n]||0))/ant.length):null]),v=q.filter(z=>z[1]).sort((a,b)=>b[1]-a[1]),top=v.length>6?[...v.slice(0,5),['Demais',soma(v.slice(5).map(z=>z[1]))]]:v;
+ if(f){const q=[...f.g.flat(),...(org?[]:['Outros'])].map(n=>[n,r.q[n]||0,ant.length?dec(soma(ant.map(x=>x.q[n]||0))/ant.length):null]),v=q.filter(z=>z[1]).sort((a,b)=>b[1]-a[1]),top=v.length>6?[...v.slice(0,5),['Demais',soma(v.slice(5).map(z=>z[1]))]]:v;
   if(v.length>1)g.inst=fatias(top.map(([n,t],i)=>({n,t,c:PAL[i],s:un(t)})));g.qtd=q.filter(z=>z[1]||z[2]).sort((a,b)=>b[1]-a[1]);g.cor=f.c}
  if(temVis(r)){const k=org?r.vo||0:r.vm||0;if(k&&g.tot>k)g.vis=fatias([{n:origem(r).c,t:g.tot-k,c:'#0B6FA8',s:un(g.tot-k)},{n:'Visitantes',t:k,c:'#12A594',s:un(k)}])}
  if(r.min){const l=minL(r).map(([k,t])=>[t,r.min[k]||0]).filter(z=>z[1]).sort((a,b)=>b[1]-a[1]);if(l.length)g.min=l}

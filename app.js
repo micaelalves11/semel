@@ -98,8 +98,8 @@ $('cong').onclick=()=>{const l=IG;
 /* formulario */
 $('campos').innerHTML=[...FAM,{n:'Organistas',c:'#C2185B',g:[['Organistas']]}].map((f,k)=>`<section class="fam" style="--c:${f.c}"><h2>${f.n}<b id="f${k}">0</b></h2><div class="lista">${f.g.flat().map(n=>{const i=CAMPOS.indexOf(n);return`<div class="inst"><label for="n${i}">${n=='Organistas'?'Total de Organistas':n=='Outros'?'Outros Instrumentos':n}</label><input id="n${i}" data-i="${i}" inputmode="numeric" maxlength="3" autocomplete="off"></div>`}).join('')}</div></section>`).join('');
 // Ensaio Geral de uma familia so: valem apenas os instrumentos dela, sem organistas. No de organistas, valem so elas. O que foi digitado nas outras fica guardado, caso a pessoa troque de servico.
-const famDe=t=>t==='Ensaio Geral · Organistas'?'Organistas':FAM.find(f=>!f.sem&&t==='Ensaio Geral · '+f.n)?.n||'',temMus=t=>famDe(t)!='Organistas',temOrg=t=>!famDe(t)||!temMus(t),vale=n=>{const f=famDe(tp);return!f||f==n||!!FAM.find(x=>x.n==f)?.g.flat().includes(n)},qt=n=>vale(n)&&q[n]||0;
-function mostraFam(){const f=famDe(tp);$('denc').textContent=f=='Organistas'?'Examinadora ou encarregado que ministrou':tp.startsWith('Ensaio Geral')?'Encarregado ou músico que ministrou':'Encarregado ou encarregados que regeram';$('obs').placeholder=f?'Opcional':'Se você registrou instrumentos em Outros, discrimine aqui quais são.';document.querySelectorAll('#campos .fam').forEach((s,k)=>s.hidden=!!f&&(FAM[k]?.n||'Organistas')!=f);somas()}
+const famDe=t=>t==='Ensaio Geral · Organistas'?'Organistas':FAM.find(f=>!f.sem&&t==='Ensaio Geral · '+f.n)?.n||'',temMus=t=>famDe(t)!='Organistas',temOrg=t=>!famDe(t)||!temMus(t),vale=n=>{const f=famDe(tp);return!f||f==n||n=='Outros'&&f!='Organistas'||!!FAM.find(x=>x.n==f)?.g.flat().includes(n)},qt=n=>vale(n)&&q[n]||0;
+function mostraFam(){const f=famDe(tp);$('denc').textContent=f=='Organistas'?'Examinadora ou encarregado que ministrou':tp.startsWith('Ensaio Geral')?'Encarregado ou músico que ministrou':'Encarregado ou encarregados que regeram';$('obs').placeholder=f=='Organistas'?'Opcional':'Se você registrou instrumentos em Outros, discrimine aqui quais são.';document.querySelectorAll('#campos .fam').forEach((s,k)=>s.hidden=!!f&&(FAM[k]?.n||'Organistas')!=f&&!(FAM[k]?.sem&&f!='Organistas'));somas()}
 function por(i,v){v=String(v).replace(/\D/g,'').slice(0,3);v===''?delete q[CAMPOS[i]]:q[CAMPOS[i]]=+v;$('n'+i).value=v;somas()}
 // de onde sao os musicos que nao vieram de fora: depende do servico e da abrangencia. t = titulo, c = coluna, f = nome completo
 function origemDe(tipo,n,abr){if(tipo=='Ensaio Local')return n>1?{t:'Comuns e Visitantes',c:'Das Comuns',f:`Das ${n} Comuns`}:{t:'Comum e Visitantes',c:'Da Comum',f:'Da Comum'};
@@ -376,19 +376,36 @@ function pdf(r){const padrao=limpo(r.per?r.arquivo:`${nomeT(r)} - ${juntaE(r.igs
 /* modelos para imprimir e preencher a mao: so o que o registro pede, um para cada servico */
 $('modelo').onclick=()=>{fecha('mn');$('sc').innerHTML=`<div class="sh"><h2>Baixar Modelo</h2><button class="t" id="cx">Cancelar</button></div><p class="dica">Escolha o serviço. O modelo vem em branco, para imprimir e preencher à mão.</p>${TIPOS.map(t=>`<button class="op" data-m="${t}"><span>${t}</span><svg class="ic bx" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button>`.replace('.5','.5')).join('')}`;
  $('cx').onclick=()=>fecha('sh');$('sc').querySelectorAll('.op').forEach(b=>b.onclick=async()=>{const t=b.dataset.m;$('sc').querySelectorAll('.op').forEach(x=>x.disabled=true);try{await carregaPDF();entrega(fazModelo(t),limpo('Modelo - '+t)+'.pdf')}catch(e){console.error(e);avisa('Não foi possível gerar o modelo. Tente de novo.')}fecha('sh')});mostraD('sh')};
-function fazModelo(t){const f=folha('Registro de Ensaio',t),{d,L,S,pt,W}=f,D=194,PR=[0,0,0],local=t=='Ensaio Local',min=PREF.min.includes(GRU.find(g=>t.startsWith(g)));let y=40;
- const linha=(rot,x,fim)=>{S(9.5,PR,1).text(rot,x,y);const i=x+d.getTextWidth(rot)+2;d.setDrawColor(120,130,145).setLineWidth(.25).line(i,y+.8,fim,y+.8)},caixa=(x,y0,w,h)=>{d.setDrawColor(90,100,115).setLineWidth(.3).roundedRect(x,y0,w,h,.8,.8,'S')},marca=(x,rot)=>{caixa(x,y-3.2,3.8,3.8);S(9.5,PR).text(rot,x+5.4,y)};
- linha('Congregação:',L,136);S(9.5,PR,1).text('Data:',141,y);S(9.5,[90,100,115]).text('_____ / _____ / ________',151.5,y);y+=9.5;
- if(local){S(9.5,PR,1).text('Ensaio Conjunto?',L,y);marca(L+31,'Não');marca(L+47,'Sim, com:');d.setDrawColor(120,130,145).setLineWidth(.25).line(L+70,y+.8,D,y+.8)}
- else{linha('Setores:',L,142);marca(147,'Toda a Regional')}
- y+=9.5;linha('Atendimento:',L,D);y+=9;
- const so=famDe(t),q=FAM.filter(x=>so?x.n==so:!x.sem).map(x=>[x.n,x.g.flat()]);if(!so)q.push(['Outros',['Outros Instrumentos']]);if(temOrg(t))q.push(['Organistas',['Total de Organistas']]);
- q.push(['Visitantes',[...(temMus(t)?['Músicos Visitantes']:[]),...(temOrg(t)?['Organistas Visitantes']:[])]]);if(min)q.push(['Ministério / Cargos',cargosDe(t).map(k=>CAR[k])]);
- // cada quadro vai para a coluna mais curta; a altura das linhas se ajusta para tudo caber em uma folha
- const col=[[],[]],n=c=>soma(c.map(z=>z[1].length+1.5));for(const z of q)col[n(col[1])<n(col[0])?1:0].push(z);const h=Math.min(8.4,(283-34-y)/Math.max(n(col[0]),n(col[1])));
- let fim=y;col.forEach((c,i)=>{const X=L+i*93;let Y=y;for(const[nome,l]of c){S(10.5,AZUL,1).text(nome,X,Y+h*.62);d.setDrawColor(4,61,96).setLineWidth(.5).line(X,Y+h*.62+1.8,X+85,Y+h*.62+1.8);Y+=h*.62+1.8;for(const m of l){S(9.5,PR).text(m,X+1,Y+h/2+1.2);caixa(X+69,Y+.8,16,h-1.6);d.setDrawColor(222,227,234).setLineWidth(.15).line(X,Y+h,X+66,Y+h);Y+=h}Y+=h*.88-1.8}fim=Math.max(fim,Y)});
- y=fim+3;S(9.5,PR,1).text('Observações:',L,y);d.setDrawColor(120,130,145).setLineWidth(.25);const k=Math.max(2,Math.min(4,Math.floor((284-y)/8)));for(let i=0;i<k;i++)d.line(i?L:L+25,y+.8+i*8,D,y+.8+i*8);
- S(8,AZUL).text('SEMEL',L,291);return d}
+function fazModelo(t){const f=folha(t,'Congregação Cristã no Brasil'),{d,L,S}=f,D=194,W=87.5,PR=[20,26,36],BO=[196,207,219],CP=[150,163,180],SU=[238,244,249],local=t=='Ensaio Local',min=PREF.min.includes(GRU.find(g=>t.startsWith(g)));let y=37;
+ const quadro=(x,yy,w,h,cheio)=>{d.setDrawColor(...BO).setLineWidth(.25);if(cheio)d.setFillColor(...SU);d.roundedRect(x,yy,w,h,2,2,cheio?'FD':'S')},
+  // campo com o nome dentro, em cima, e o espaco livre para escrever
+  campo=(rot,x,yy,w)=>{quadro(x,yy,w,14);S(8.5,AZUL,1).text(rot,x+3,yy+4.6)},
+  caixa=(x,yy,w,h,forte)=>{d.setFillColor(255,255,255).setDrawColor(...(forte?AZUL:CP)).setLineWidth(forte?.3:.25).roundedRect(x,yy,w,h,1.3,1.3,'FD')},
+  marca=(x,rot,yy)=>{caixa(x,yy-3.4,4.2,4.2);S(9.5,PR).text(rot,x+6,yy)},
+  pontos=(a,b,yy)=>{d.setFillColor(...CP);for(let x=b;x>a;x-=1.7)d.circle(x,yy,.16,'F')};
+ campo('Congregação',L,y,130);campo('Data',L+133,y,45);S(11,CP).text('/',L+148,y+11).text('/',L+162,y+11);y+=17;
+ if(local){campo('Ensaio Conjunto',L,y,178);marca(L+3,'Não',y+11);marca(L+20,'Sim, com:',y+11)}else{campo('Setores',L,y,130);quadro(L+133,y,45,14);marca(L+137,'Toda a Regional',y+8.4)}
+ y+=17;campo('Atendimento',L,y,178);y+=17;
+ const so=famDe(t),q=FAM.filter(x=>so?x.n==so:!x.sem).map(x=>({n:x.n,c:rgb(x.c),l:x.g.flat()}));
+ if(so!='Organistas')q.push({n:'Outros',c:[123,79,214],l:['Outros Instrumentos'],dica:'Escreva quais são nas Observações'});if(temOrg(t))q.push({n:'Organistas',c:[194,24,91],l:['Total de Organistas'],junto:so!='Organistas'});if(so!='Organistas')q.push({tot:1,l:[]});
+ q.push({n:'Visitantes',c:[18,165,148],l:[...(temMus(t)?['Músicos Visitantes']:[]),...(temOrg(t)?['Organistas Visitantes']:[])]});if(min)q.push({n:'Ministério / Cargos',c:[96,110,130],l:cargosDe(t).map(k=>CAR[k])});
+ // cada quadro: titulo, linhas e folga embaixo. A coluna mais curta estica um pouco para as duas terminarem juntas
+ const TT=9,FO=1.8,GA=3,AT=11,lin=z=>z.l.length+(z.dica?.35:0),fixo=c=>soma(c.map(z=>z.tot?AT:TT+FO))+(c.length-1)*GA,linhas=c=>soma(c.map(lin)),est=c=>fixo(c)+linhas(c)*6;
+ let col=[[],[]];const un=[];for(const z of q)z.tot||z.junto?un[un.length-1].push(z):un.push([z]);for(const u of un)col[est(col[1])<est(col[0])?1:0].push(...u);
+ // se sobrar vazio em um lado, procura a divisao mais equilibrada
+ const falta=c=>{const a=est(c[0]),b=est(c[1]);return c[1].length?Math.abs(a-b)/(linhas(a<b?c[0]:c[1])*6):9};
+ if(falta(col)>.3)for(let m=0;m<2**(un.length-1);m++){const c=[[],[]];un.forEach((u,i)=>c[i&&m>>i-1&1].push(...u));if(falta(c)<falta(col)-.01)col=c}
+ // com todas as familias, a ordem e fixa: Cordas e Metais de um lado; Madeiras, Outros, Organistas e o total do outro
+ if(!so){const g=n=>q.filter(z=>n.includes(z.n)),M='Ministério / Cargos';col=[[...g(['Cordas','Metais']),...g([min?M:'Visitantes'])],[...g(['Madeiras','Outros','Organistas']),q.find(z=>z.tot),...(min?g(['Visitantes']):[])]]}
+ const livre=284-(local?25:27)-y,h=Math.min(8.8,...col.filter(c=>c.length).map(c=>(livre-fixo(c))/linhas(c))),alt=c=>fixo(c)+linhas(c)*h,H=Math.max(...col.map(alt));
+ col.forEach((c,i)=>{const X=L+i*(W+3),hc=Math.min(h*1.6,(H-fixo(c))/linhas(c));let Y=y;
+  c.forEach((z,k)=>{if(z.tot){d.setFillColor(...SU).setDrawColor(...BO).setLineWidth(.25).roundedRect(X,Y,W,AT,2,2,'FD');const m=Y+AT/2;S(11,AZUL,1).text(temOrg(t)?'Total de Músicos e Organistas':'Total de Músicos',X+4,m+1.4);caixa(X+W-20,m-3.4,16.5,6.8,1);Y+=AT+GA;return}
+   const a=k==c.length-1&&hc<h*1.6?y+H-Y:TT+FO+lin(z)*hc;quadro(X,Y,W,a);d.setFillColor(...z.c).circle(X+4.4,Y+5.3,1.1,'F');S(11,AZUL,1).text(z.n,X+7.4,Y+6.6);let P=Y+TT;const bh=Math.min(hc-1.2,7.2);
+   for(const m of z.l){const c0=P+hc/2;S(10,PR).text(m,X+4,c0+1.2);pontos(X+6+d.getTextWidth(m),X+W-23,c0+1);caixa(X+W-20,c0-bh/2,16.5,bh);P+=hc}
+   if(z.dica)S(8,PR).text(z.dica,X+4,P+1.6);
+   Y+=a+GA})});
+ y+=H+GA;quadro(L,y,178,286-y);S(8.5,AZUL,1).text('Observações',L+3,y+4.8);if(temMus(t))S(8,PR).text('Se preencheu Outros Instrumentos, escreva aqui quais são.',L+25,y+4.8);d.setDrawColor(222,229,236).setLineWidth(.2);for(let Y=y+13;Y<283;Y+=8)d.line(L+3,Y,D-3,Y);
+ return d}
 // no celular abre o painel de compartilhar (salvar, WhatsApp, imprimir); no computador baixa o arquivo
 async function entrega(doc,n){const arq=new File([doc.output('blob')],n,{type:'application/pdf'});
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[arq]})){try{await navigator.share({files:[arq]})}catch(e){if(e.name!='AbortError')doc.save(n)}}else doc.save(n)}
