@@ -168,13 +168,13 @@ function opcoesPDF(){const si=aba=='sim'&&!!S,s=si?{real:copia(S.o),candidatos:{
  $('sc').querySelectorAll('.chv').forEach(b=>b.onclick=()=>{const k=b.dataset.k;on[k]=on[k]?0:1;b.setAttribute('aria-checked',!!on[k]);store.set('dpdf',JSON.stringify(on));pode()});
  $('cx').onclick=()=>fecha('sh');$('np').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}};
  $('gp').onclick=async()=>{const n=(limpo($('np').value)||padrao)+'.pdf';$('gp').disabled=true;try{await carregaPDF();entrega(fazPDFD(s,si?rs:rs.filter(k=>on[k]),on,si),n)}catch(e){console.error(e);avisa('Não foi possível gerar o PDF. Tente de novo.')}fecha('sh')};mostraD('sh')}
-function fazPDFD(s,rs,on,si){const ig=IG.find(i=>i[0]==dc)||[dc,'',''],f=si?folha('Simulação Orquestral','Estudo de formação com base no MOO (Manual de Orientação Orquestral)'):folha('Diagnóstico Orquestral',[ccb(dc),rot2('Setor',ig[1]),rot2('Regional',ig[2])].filter(Boolean).join(', ')),{d,L,W,S,pt}=f,FIM=284,CZ=[212,217,226],FF=FC.map(rgbH),
+// pecas de desenho do PDF, usadas no diagnostico e no relatorio das orquestras
+const pecasD=f=>{const{d,L,W,S,pt}=f,CZ=[212,217,226],
   lt=t=>lim(String(t).replace(/−/g,'-').replace(/–/g,'-')),
   // texto que diminui ate caber na largura
   tx=(t,x,y,z,c=pt,b=0,al='left',w=0)=>{S(z,c,b);t=lt(t);while(w&&z>5.5&&d.getTextWidth(t)>w)d.setFontSize(z-=.25);d.text(t,x,y,{align:al})},
   linha=(x,y,w)=>d.setDrawColor(...CZ).setLineWidth(.2).line(x,y,x+w,y),tit=(t,X,Y)=>tx(t,X,Y+3.4,10.5,AZUL,1),
   faixa=(t,v,y)=>{d.setFillColor(...AZUL);d.roundedRect(L,y,W,8.5,1.4,1.4,'F');tx(t,L+4,y+5.8,11,[255,255,255],1);tx(v,L+W-4,y+5.8,9.5,[255,255,255],0,'right');return y+13};
- let nova=0;const pag=()=>{if(nova++){d.addPage();return 16}const l=si?[['Músicos',String(tot(s.real))],['Formação Ideal',String(etapa(tot(s.real)))],['Modo','Orquestra '+(simples?'Simplificada':'Completa')]]:[...OR.filter(k=>temO(s,k)).map(k=>[TIPO[k][1],pl(tot(s[k]),'músico','músicos')]),['Modo','Orquestra '+(simples?'Simplificada':'Completa')],['Candidatos',String(tot(s.candidatos)+s.definir)],['Base','Tabelas do MOO']];return f.dados(l,37)+2};
  const duasL=(t,a,b,o)=>({h:z=>(t?6:0)+5.5+Math.max(1,a.l.length,b.l.length)*4.8*z+(o?4.5:0),d:(X,w,Y,z)=>{const y0=Y;if(t){tit(t,X,Y);Y+=6}const q=w/2-3,lado=(x,g)=>{tx(g.t,x,Y+3.2,9,AZUL,1);if(!g.l.length)tx('Nenhum',x,Y+3.5+4.8*z,8.5,[90,100,112]);g.l.forEach(([n,v],i)=>{const y=Y+3.5+(i+1)*4.8*z;tx(`${i+1}. ${n}`,x,y,8.5,pt,0,'left',q-(v?g.t=='Pode entrar'?10:6:1));if(v)tx(v,x+q,y,8.5,g.c,1,'right')})};lado(X,a);lado(X+w/2+3,b);const e=Y+5.5+Math.max(1,a.l.length,b.l.length)*4.8*z;d.setDrawColor(176,188,204).setLineWidth(.2).line(X+w/2,Y+.5,X+w/2,e-1);if(o)tx(o,X,e+2.8,7.5,[70,84,106],0,'left',w)}}),
   fatP=(X,Y,r,R,a,b,c)=>{const n=Math.max(2,Math.ceil((b-a)*90)),q=(k,t)=>[X+k*Math.sin(t*2*Math.PI),Y-k*Math.cos(t*2*Math.PI)],l=[];for(let i=0;i<=n;i++)l.push(q(R,a+(b-a)*i/n));for(let i=n;i>=0;i--)l.push(q(r,a+(b-a)*i/n));d.setFillColor(...c);d.lines(l.slice(1).map((p,i)=>[p[0]-l[i][0],p[1]-l[i][1]]),l[0][0],l[0][1],[1,1],'F',true)},
   claro=c=>c.map(x=>Math.round(x+(255-x)*.5)),
@@ -184,9 +184,12 @@ function fazPDFD(s,rs,on,si){const ig=IG.find(i=>i[0]==dc)||[dc,'',''],f=si?folh
    l.forEach((v,i)=>{const b=y0+a*i+a/2+1.1;tx(v.n,X+1.5,b,8.5,pt,0,'left',w*.42);tx(v.real,c[0],b,9,COR[sitN(v.real-v.ideal)],1,'center');tx(v.ideal,c[1],b,8.5,pt,0,'center');tx(pcD(v.real,l,'real')+'%',c[2],b,9,pt,1,'center');tx(pcD(v.ideal,l,'ideal')+'%',c[3],b,8.5,[70,84,106],0,'center');linha(X,y0+a*(i+1),w)});
    const y=y0+a*l.length,b=y+a/2+1.1;d.setFillColor(...FAZ.fillColor);d.rect(X,y,w,a,'F');tx('Total',X+1.5,b,8.5,AZUL,1);[soma(l.map(v=>v.real)),soma(l.map(v=>v.ideal)),'100%','100%'].forEach((t,i)=>tx(t,c[i],b,8.5,AZUL,1,'center'))}}),
   // tabela desenhada com a altura de linha que preenche a folha
-  grade=(X,w,Y,H,cols,linhas)=>{const a=Math.min(9,H/(linhas.length+1)),z=Math.min(9,a*1.75),px=i=>X+w-soma(cols.slice(i+1).map(c=>c[1]))-cols[i][1]/2,nw=w-soma(cols.map(c=>c[1]));tx('Instrumento',X+2,Y+a*.66,z-.5,AZUL,1);cols.forEach((c,i)=>tx(c[0],px(i),Y+a*.66,z-.5,AZUL,1,'center',c[1]-1));linha(X,Y+a,w);
-   linhas.forEach((l,i)=>{const y=Y+a*(i+1),b=y+a*.5+z*.125;if(l.f){d.setFillColor(...FAIXA.fillColor);d.rect(X,y,w,a,'F')}tx(l.n,X+2,b,z,l.f?[255,255,255]:l.ze?[120,130,142]:pt,l.f,'left',nw-(l.o?17:3));if(l.o)tx(l.o,X+nw-1,b,z-2,[120,130,142],0,'right');l.v.forEach((v,j)=>{const[q,c]=Array.isArray(v)?v:[v];tx(q,px(j),b,z,l.f?[255,255,255]:c||(l.ze?[120,130,142]:pt),l.f||!!c,'center')});if(!l.f)linha(X,y+a,w)});return Y+a*(linhas.length+1)};
- const corD=x=>COR[x>0?'acima':x<0?'abaixo':'ok'],linhasT=(d_,cel,tf)=>[0,1,2].flatMap(k=>[{f:1,n:FAM[k].n,v:tf(d_.fams[k],k)},...daFam(d_,k).map(x=>({n:x.n,ze:zero(x),o:zero(x)&&desde(x.k)?`desde ${desde(x.k)}`:'',v:cel(x)}))]);
+  grade=(X,w,Y,H,cols,linhas,fixo)=>{const a=fixo||Math.min(9,H/(linhas.length+1)),z=Math.min(9,a*1.75),px=i=>X+w-soma(cols.slice(i+1).map(c=>c[1]))-cols[i][1]/2,nw=w-soma(cols.map(c=>c[1]));tx('Instrumento',X+2,Y+a*.66,z-.5,AZUL,1);cols.forEach((c,i)=>tx(c[0],px(i),Y+a*.66,z-.5,AZUL,1,'center',c[1]-1));linha(X,Y+a,w);
+   linhas.forEach((l,i)=>{const y=Y+a*(i+1),b=y+a*.5+z*.125;if(l.f){d.setFillColor(...FAIXA.fillColor);d.rect(X,y,w,a,'F')}tx(l.n,X+2,l.o?y+a*.5-.35:b,z,l.f?[255,255,255]:l.ze?[120,130,142]:pt,l.f,'left',nw-3);if(l.o)tx(l.o,X+2,y+a*.5+z*.3,z-2.5,[120,130,142]);l.v.forEach((v,j)=>{const[q,c]=Array.isArray(v)?v:[v];tx(q,px(j),b,z,l.f?[255,255,255]:c||(l.ze?[120,130,142]:pt),l.f||!!c,'center')});if(!l.f)linha(X,y+a,w)});return Y+a*(linhas.length+1)};
+ return{lt,tx,linha,tit,faixa,duasL,anelP,colP,grade}};
+function fazPDFD(s,rs,on,si){const ig=IG.find(i=>i[0]==dc)||[dc,'',''],f=si?folha('Simulação Orquestral','Estudo de formação com base no MOO (Manual de Orientação Orquestral)'):folha('Diagnóstico Orquestral',[ccb(dc),rot2('Setor',ig[1]),rot2('Regional',ig[2])].filter(Boolean).join(', ')),{d,L,W,S,pt}=f,FIM=284,{lt,tx,linha,faixa,duasL,anelP,colP,grade}=pecasD(f);
+ let nova=0;const pag=()=>{if(nova++){d.addPage();return 16}const l=si?[['Músicos',String(tot(s.real))],['Formação Ideal',String(etapa(tot(s.real)))],['Modo','Orquestra '+(simples?'Simplificada':'Completa')]]:[...OR.filter(k=>temO(s,k)).map(k=>[TIPO[k][1],pl(tot(s[k]),'músico','músicos')]),['Modo','Orquestra '+(simples?'Simplificada':'Completa')],['Candidatos',String(tot(s.candidatos)+s.definir)],['Base','Tabelas do MOO']];return f.dados(l,37)+2};
+ const corD=x=>COR[x>0?'acima':x<0?'abaixo':'ok'],linhasT=(d_,cel,tf)=>[0,1,2].flatMap(k=>[{f:1,n:FAM[k].n,v:tf(d_.fams[k],k)},...daFam(d_,k).map(x=>({n:x.n,ze:zero(x),o:zero(x)&&desde(x.k)?`a partir de ${desde(x.k)}`:'',v:cel(x)}))]);
  const com=on.can?1:0;
  for(const k of rs){const gg=dadosO(s,k,com),g=gg.d;let y=faixa(si?'Simulação':TIPO[k][1],`${pl(g.n,'músico','músicos')}${gg.ci+gg.q?`  |  ${pl(gg.ci+gg.q,'candidato','candidatos')}`:''}  |  Formação ideal: ${g.etapa}`,pag());
   const lst=(l,t,c,val)=>({t,c,l:l.map(x=>[x.n,val?String(val(x)):''])}),cards=[];
@@ -203,6 +206,60 @@ function fazPDFD(s,rs,on,si){const ig=IG.find(i=>i[0]==dc)||[dc,'',''],f=si?folh
  return f.fim()}
 const rgbH=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 self.fazPDFD=fazPDFD;self.salvaD=salva;
+
+/*RELO*//* relatorio personalizado das orquestras: as escolhas ficam no mesmo P dos ensaios */
+const comModo=(s,f)=>{const a=simples;simples=s;try{return f()}finally{simples=a}},SIG=x=>x>0?'acima':x<0?'abaixo':'ok';
+self.instO=s=>{const T=TABS[s?1:0];return MOO.map((m,k)=>T.l[k]?m[0].split(' ').map(i=>NOMES[i]).join(' / '):0).filter(Boolean)};
+self.temOrq=(n,k)=>temO(ORQ.find(x=>x.igreja==n),k);
+self.montaO=()=>comModo(P.s,()=>{const lg=lugarP(),v=mostrarP,com=v('ocan')?1:0,fi=P.ins.length?x=>P.ins.includes(x.n):()=>true,tudo=!P.ins.length,cs=[],sem=[];
+ for(const i of lg.alvo){const o=ORQ.find(x=>x.igreja==i[0]);if(!temO(o,P.k)){sem.push(ccb(i[0]));continue}
+  const s=limpoD(o),g=dadosO(s,P.k,com),d=g.d,l=[0,1,2].flatMap(f=>daFam(d,f)).filter(fi).map(x=>{const c=g.ent(x);return{n:x.n,f:x.fam,at:x.real,ca:c,id:x.ideal,dif:x.real+c-x.ideal}}),sm=k=>soma(l.map(x=>x[k]));
+  cs.push({n:ccb(i[0]),l,d,at:tudo?d.n:sm('at'),ca:tudo?g.ci+g.q:sm('ca'),id:sm('id'),fa:-soma(l.map(x=>Math.min(0,x.dif))),so:soma(l.map(x=>Math.max(0,x.dif))),fora:tudo?d.n-sm('at'):0})}
+ cs.sort((a,b)=>b.at-a.at||a.n.localeCompare(b.n,'pt-BR'));
+ const T=k=>soma(cs.map(c=>c[k])),varias=cs.length>1,ins=cs[0]?cs[0].l.map((x,j)=>{const c=cs.map(z=>({...z.l[j],n:z.n.replace(/^CCB /,'')})),q=k=>soma(c.map(z=>z[k])),l=s=>c.filter(z=>z.dif*s>0).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)).map(z=>[z.n,Math.abs(z.dif)]);return{n:x.n,f:x.f,at:q('at'),ca:q('ca'),id:q('id'),fa:l(-1),so:l(1)}}):[],
+  junto=k=>cs[0].d[k].map((z,j)=>({...z,real:soma(cs.map(c=>c.d[k][j].real)),ideal:soma(cs.map(c=>c.d[k][j].ideal))})),hojeB=br(hoje()),tit=P.tit||TITO;
+ return{per:true,orq:true,cfg:cfgP(),sub:[lg.curto,TIPO[P.k][1],'Orquestra '+(P.s?'Simplificada':'Completa')].join(', '),arquivo:`${tit} - ${lg.curto} - ${hojeB.replace(/\//g,'-')}`,modo:P.s?'Simplificada':'Completa',q:TIPO[P.k][1],ins:P.ins,cs,
+  tot:v('otot')?[['Congregações',cs.length],['Músicos',T('at')],['Candidatos',com?T('ca'):null],['Ideal',T('id')],['Falta',T('fa')],['Sobra',T('so')]].filter(z=>z[1]!=null):0,temC:T('ca')>0,
+  cmp:v('ocmp')&&varias,som:v('oins')?ins:0,fora:T('fora'),ond:v('oond')&&varias?ins.filter(x=>x.fa.length||x.so.length):0,fams:v('ofam')&&tudo?junto('fams'):0,voz:v('ovoz')&&tudo?junto('vozes'):0,sem:v('osem')?sem:[]}});
+const totF=(l,f)=>{const x=l.filter(z=>z.f==f);return{at:soma(x.map(z=>z.at)),ca:soma(x.map(z=>z.ca)),id:soma(x.map(z=>z.id)),fa:soma(x.flatMap(z=>z.fa.map(y=>y[1]))),so:soma(x.flatMap(z=>z.so.map(y=>y[1])))}},
+ cor_=(v,c)=>v?`<b class="id ${c}">${v}</b>`:'–',NFORA=x=>x.fora?`${pl(x.fora,'músico toca','músicos tocam')} instrumento que não está nesta tabela, mas ${x.fora==1?'conta':'contam'} no total.`:'',NSOM='Falta e sobra somadas congregação por congregação.';
+self.telaO=x=>{const c=x.temC,td=(...v)=>v.filter(z=>z!==0).map(z=>`<td class="n">${z}</td>`).join(''),th=(a,...v)=>`<thead><tr><th>${a}</th>${v.filter(Boolean).map(z=>`<th class="n">${z}</th>`).join('')}</tr></thead>`,mais=z=>z?'+'+z:'–',fx=f=>x.ins.length?'':f;
+ return`<div class="cab2"><i></i><div><h3>${TITO}</h3><p class="loc">${esc(x.sub)}</p></div></div>${x.ins.length?lst(x.ins.length>1?'Instrumentos Filtrados':'Instrumento Filtrado',x.ins):''}`
+ +(x.tot?`<dl class="tri">${x.tot.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>`:'')
+ +(x.cmp?blo('Comparação entre Congregações',`<table class="cp ins orq cmo">${th('Congregação','Mús.',c&&'Cand.','Ideal','Falta','Sobra')}<tbody>${x.cs.map((z,i)=>`<tr><td>${i+1}. ${esc(z.n)}</td>${td(String(z.at),c?z.ca?String(z.ca):'–':0,String(z.id),cor_(z.fa,'abaixo'),cor_(z.so,'acima'))}</tr>`).join('')}</tbody></table>`):'')
+ +(x.fams?blo('Famílias',anel(x.fams)):'')+(x.voz?blo('Massa Sonora',massa(x.voz)):'')
+ +(x.som?blo('Instrumentos',`<table class="cp ins orq cmo">${th('Instrumento','Atual',c&&'Cand.','Ideal','Falta','Sobra')}<tbody>${[0,1,2].map(f=>{const l=x.som.filter(y=>y.f==f),t=totF(x.som,f);return fx(`<tr class="f"><td>${FAM[f].n}</td>${td(String(t.at),c?mais(t.ca):0,String(t.id),String(t.fa||'–'),String(t.so||'–'))}</tr>`)+l.map(y=>{const s=k=>soma(y[k].map(w=>w[1]));return`<tr><td>${esc(y.n)}</td>${td(String(y.at),c?mais(y.ca):0,String(y.id),cor_(s('fa'),'abaixo'),cor_(s('so'),'acima'))}</tr>`}).join('')}).join('')}</tbody></table>${NFORA(x)?`<p class="nota nfo">${NFORA(x)}</p>`:''}`,x.cs.length>1?NSOM:''):'')
+ +(x.ond?blo('Onde Falta e Onde Sobra',x.ond.length?`<div class="ond">${x.ond.map(y=>`<section><h4>${esc(y.n)}</h4><div>${[['fa','abaixo','Falta'],['so','acima','Sobra']].map(([k,cl,t])=>`<div><h5>${t}</h5>${y[k].length?`<ul>${y[k].map(([n,q])=>`<li><span>${esc(n)}</span><b class="id ${cl}">${q}</b></li>`).join('')}</ul>`:'<p>Nenhuma</p>'}</div>`).join('')}</div></section>`).join('')}</div>`:'<p class="m2">Nenhum.</p>'):'')
+ +(x.sem.length?lst(`Sem ${x.q} Cadastrada`,x.sem):'')};
+self.fazPDFO=x=>{const f=folha(TITO,x.sub),{d,L,W,S,pt}=f,z=pecasD(f),c=x.temC,T=284,sg=v=>String(v).replace('−','-'),mais=v=>v?'+'+v:'-',sl=l=>l.filter(v=>v!==0),cr=(v,k)=>v?{content:String(v),styles:{textColor:COR[k],fontStyle:'bold'}}:'-',
+  cen=(n,w)=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,{cellWidth:w,halign:'center'}])),nm=n=>Array.from({length:n},(_,i)=>i+1);
+ let y=37;const abre=(t,h,o)=>{if(y+h>T){d.addPage();y=20}S(11,AZUL,1).text(t,L,y);if(o)S(8.5,pt).text(o,L,y+=4.6);y+=2.5},fecha_=v=>{y=v+10};
+ const info=[...(x.tot||[]).map(([a,b])=>[a,String(b)]),['Orquestra',x.q.replace('Orquestra ','')],['Modo',x.modo],['Base','Tabelas do MOO'],...(x.ins.length?[['Instrumentos Filtrados',x.ins.join(', ')]]:[])];y=f.dados(info,y)+4;
+ const cab=a=>sl([a,'Músicos',c?'Cand.':0,'Ideal','Falta','Sobra']),nc=c?5:4,wc=c?21:24;
+ if(x.cmp){abre('Comparação entre Congregações',12+6*Math.min(x.cs.length,5));fecha_(f.tab(y,cab('Congregação'),x.cs.map((v,i)=>sl([`${i+1}. ${lim(v.n)}`,String(v.at),c?String(v.ca||'-'):0,String(v.id),cr(v.fa,'abaixo'),cr(v.so,'acima')])),cen(nc,wc),nm(nc)))}
+ // familias e massa sonora ficam inteiras: quando nao cabem, a tabela de instrumentos ocupa o lugar e elas vem depois
+ const ca=[x.fams&&z.anelP(x.fams),x.voz&&z.colP(x.voz)].filter(Boolean);let falta_=ca.length;const quadros=fim=>{if(!falta_)return;const h=Math.max(...ca.map(q=>q.h(1)));if(y+h>T){if(!fim)return;d.addPage();y=16}falta_=0;y-=3;ca.forEach((q,i)=>q.d(L+i*93,85,y,1));if(ca.length>1)d.setDrawColor(176,188,204).setLineWidth(.2).line(L+89,y,L+89,y+h);y+=h+11};quadros();
+ if(x.som){abre('Instrumentos',33,x.cs.length>1?NSOM:'');const body=[0,1,2].flatMap(k=>{const t=totF(x.som,k);return[...(x.ins.length?[]:[sl([FAM[k].n,String(t.at),c?mais(t.ca):0,String(t.id),String(t.fa||'-'),String(t.so||'-')]).map(content=>({content,styles:FAIXA}))]),...x.som.filter(v=>v.f==k).map(v=>{const s=q=>soma(v[q].map(w=>w[1]));return sl([v.n,String(v.at),c?mais(v.ca):0,String(v.id),cr(s('fa'),'abaixo'),cr(s('so'),'acima')])})]});const cb=cab('Instrumento').map(v=>v=='Músicos'?'Atual':v),tb=(l,pv)=>f.tab(y,cb,l,cen(nc,wc),nm(nc),{pv}),al=pv=>3.66+2*pv,n=body.length;
+  // ocupa a folha ate o fim: se nao cabe inteira, divide entre uma familia e outra
+  const livre=T-.5-y-(x.fora?5:0),ap=c_=>(livre/(c_+1)-3.66)/2;let k=ap(n)>=.55?n:Math.max(0,...body.map((l,i)=>i&&l[0].styles&&ap(i)>=.55?i:0)),pv=k==n?Math.min(1.02,ap(n)):Math.min(1.35,ap(k));
+  if(k<n&&(k+1)*al(pv)<livre*.8){pv=1.02;k=Math.min(n-1,Math.floor(livre/al(pv))-1);if(body[k-1][0].styles)k--}
+  let yf=tb(body.slice(0,k),pv);if(k<n){d.addPage();y=16;yf=tb(body.slice(k),1.02)}fecha_(yf);if(NFORA(x)){S(8,[70,84,106]).text(NFORA(x),L,y-5.5);y+=2}}quadros();
+ // dois instrumentos por linha; em cada um, Falta de um lado e Sobra do outro
+ if(x.ond?.length){let lh=4.7,cb_=12.5,gp=3.5;const alto=v=>12.5+Math.max(1,v.fa.length,v.so.length)*lh;abre('Onde Falta e Onde Sobra',10+Math.min(12.5+3*lh,Math.max(...x.ond.slice(0,2).map(alto))));y+=1;
+  // aperta um pouco quando isso evita uma folha quase vazia
+  const pares=x.ond.map((v,i)=>i%2?0:Math.max(1,...x.ond.slice(i,i+2).flatMap(w=>[w.fa.length,w.so.length]))).filter(Boolean),resto=x.sem.length?14+Math.ceil(x.sem.length/3)*4.6-4.6:0,cheio=()=>y+pares.length*(cb_+gp)+soma(pares)*lh-gp+resto>T;
+  if(!falta_&&cheio()){const a=[lh,cb_,gp];for(let i=0;i<8&&cheio();i++){lh-=.08;cb_-=.17;gp-=.2}if(cheio())[lh,cb_,gp]=a}
+  for(let i=0;i<x.ond.length;i+=2){const par=x.ond.slice(i,i+2),n=Math.max(1,...par.flatMap(v=>[v.fa.length,v.so.length]));let k=0;
+   {const q=Math.floor((T-y-cb_)/lh);if(q<n&&q<3){d.addPage();y=16}}
+   while(k<n){let q=Math.min(n-k,Math.floor((T-y-cb_)/lh));if(n-k-q==1)q--;par.forEach((v,j)=>{if(k&&k>=Math.max(v.fa.length,v.so.length))return;const X=L+j*93;d.setFillColor(...FAZ.fillColor);d.roundedRect(X,y,85,6.4,1.2,1.2,'F');z.tx(v.n+(k?' (Continuação)':''),X+3,y+4.4,9.5,AZUL,1,'left',79);
+     [['fa','abaixo','Falta'],['so','acima','Sobra']].forEach(([c_,cl,t],m)=>{const a=X+3+m*42;if(k&&k>=v[c_].length)return;z.tx(t,a,y+cb_-2.1,8,AZUL,1);const l=v[c_];if(!l.length&&!k)z.tx('Nenhuma',a,y+cb_-2.1+lh,8.5,[90,100,112]);l.slice(k,k+q).forEach(([n_,w],e)=>{const b=y+cb_-2.1+(e+1)*lh;z.tx(n_,a,b,8.5,pt,0,'left',30);z.tx(w,a+37,b,8.5,COR[cl],1,'right')})});d.setDrawColor(212,217,226).setLineWidth(.2).line(X+42.5,y+7.8,X+42.5,y+cb_-1.1+Math.max(1,Math.min(q,Math.max(v.fa.length,v.so.length)-k))*lh)});
+    k+=q;y+=cb_+q*lh+gp;if(k<n){d.addPage();y=16}}}
+  y+=3.8}
+ quadros(1);
+ if(x.sem.length){abre(`Sem ${x.q} Cadastrada`,10);const l=x.sem,n=Math.ceil(l.length/3);y+=1.5;for(let i=0;i<n;i++){if(y>T){d.addPage();y=20}for(let k=0;k<3;k++)if(l[k*n+i])z.tx(l[k*n+i],L+k*59.3,y,9,pt,0,'left',56);y+=4.6}y+=5}
+ return f.fim()};
+
+/*FIMRELO*/
 
 /* cadastro */
 const passa=i=>(+D.real[i]||0)>(+D.cadastrada[i]||0);
