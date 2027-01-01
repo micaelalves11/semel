@@ -11,6 +11,8 @@ const INST=FAM.flatMap(f=>f.g.flat()), CAMPOS=[...INST,'Organistas'];
 const IDS='violino viola violoncelo flauta oboe oboedamore coneingles fagote clarinete clarinetealto clarinetebaixo saxofonesoprano saxofonealto saxofonetenor saxofonebaritono cornet trompete flugelhorn trompa trombone trombonito baritono eufonio tuba outros'.split(' ');
 const soma=a=>a.reduce((x,y)=>x+y,0);
 let SAL=[],LIX=[],diasLix=30,INT=[]; // INT: setores e regionais que o usuario ve por inteiro
+let ORQ=[]; // orquestra cadastrada de cada congregacao: cadastrada, real (frequentes), e candidatos
+const poeOrq=l=>{ORQ=l;store.set('orq',JSON.stringify(l))};
 let TCG=[]; // todas as congregacoes das regionais do usuario, para os ensaios conjuntos e a abrangencia
 let IG=[],REG=[]; // congregacoes [nome, setor, regional] e ensaios que este usuario pode ver
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -52,13 +54,13 @@ const ordena=l=>l.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:a.ig[0].localeCom
 let lidoEm=0,versao=0;
 // os ensaios lidos ficam guardados no aparelho: os relatorios abrem na hora e funcionam sem internet
 const guardaReg=()=>{store.set('reg',JSON.stringify(REG.slice(0,400)));store.set('lix',JSON.stringify(LIX.slice(0,100)))};
-function recebe(r){IG=r.igrejas;TCG=r.todas||IG;store.set('todas',JSON.stringify(TCG));INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}leu();guardaReg()}nome=r.nome||'';if(r.pref)guardaPref(r.pref);else lePref();store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
+function recebe(r){IG=r.igrejas;TCG=r.todas||IG;store.set('todas',JSON.stringify(TCG));INT=r.inteiros||[];store.set('int',JSON.stringify(INT));usuario=r.usuario;if(r.orquestras){poeOrq(r.orquestras);self.novaOrq?.()}if(r.ensaios){REG=ordena(r.ensaios.map(deServidor));LIX=(r.lixeira||[]).map(deServidor).sort((a,b)=>b.em-a.em);diasLix=r.diasLixeira||30;if(r.salvos){SAL=[...SAL.filter(x=>x.novo&&!r.salvos.some(y=>y.id==x.id&&y.em>=x.em)),...r.salvos.filter(y=>!SAL.some(x=>x.novo&&x.id==y.id&&x.em>y.em))].sort((a,b)=>b.em-a.em);store.set('sal',JSON.stringify(SAL));self.enviaSalvos?.()}leu();guardaReg()}nome=r.nome||'';if(r.pref)guardaPref(r.pref);else lePref();store.set('nome',nome);store.set('usuario',usuario);store.set('igrejas',JSON.stringify(IG))}
 // busca os dados do sistema. modo: 'mostra' (a pessoa pediu), 'quieto' (automatico, sem avisos de erro) ou vazio (ao abrir uma tela)
 let lendo=null,lendoV=-1,visto='';
 function atualiza(modo){if(lendo&&lendoV==versao)return lendo;lendoV=versao;const p=lendo=busca(versao,modo).finally(()=>{if(lendo==p)lendo=null});return p}
 async function busca(v,modo){try{const r=await chama('dados');if(v!=versao||$('app').hidden)return false;
   // nada mudou no sistema: nao redesenha a tela
-  const agora=v+JSON.stringify([r.usuario,r.nome,r.igrejas,r.inteiros,r.ensaios,r.lixeira,r.salvos]);if(agora==visto){leu();return true}
+  const agora=v+JSON.stringify([r.usuario,r.nome,r.igrejas,r.inteiros,r.ensaios,r.lixeira,r.salvos,r.orquestras]);if(agora==visto){leu();return true}
   visto=agora;recebe(r);if(cg?!IG.some(i=>i[0]==cg):IG.length==1){const tinha=cg;poeCg(IG.length==1?IG[0][0]:'');if(tinha)avisa('A congregação escolhida mudou. Confira antes de salvar.')}
   if(!$('hist').hidden)hist();if(!$('lix').hidden)lixeira();if(!$('per').hidden)telaP();return true}
  catch(e){if(v!=versao)return false;if(e.codigo=='sessao')sai(e.message);else if(modo=='mostra')avisa(e.message);else if($('novo').hidden){if(!REG.length)$('resumo').textContent=e.message;else if(modo!='quieto')avisa(e.message)}return false}}
@@ -81,12 +83,12 @@ $('fl').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),s=$('s
  try{const r=await chama('entrar',{usuario:u,senha:s,rapido:true});store.set('token',r.token);recebe(r);$('s').value='';entra();if(!r.ensaios)atualiza()}
  catch(x){$('el').textContent=x.message;$('el').hidden=false}
  $('be').disabled=false;$('be').textContent='Entrar'};
-function entra(v){lePref();pintaHora();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();novo();ve(v)}
-function sai(m){versao++;for(const k of['lido','token','igrejas','todas','nome','reg','lix','int','sal'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];TCG=[];REG=[];LIX=[];SAL=[];sel=null;lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
+function entra(v){lePref();pintaHora();v=v||PREF.tela;$('bu').value='';termos=[];$('login').hidden=true;$('app').hidden=false;F={};self.limpaP?.();self.limpaD?.();novo();ve(v)}
+function sai(m){versao++;for(const k of['lido','token','igrejas','todas','nome','reg','lix','int','sal','orq'])store.set(k,'');for(const x of['mn','sh','dlg'])fecha(x);IG=[];TCG=[];REG=[];LIX=[];SAL=[];ORQ=[];sel=null;lidoEm=0;visto='';$('app').hidden=true;$('login').hidden=false;$('u').value=usuario;$('el').textContent=m||'';$('el').hidden=!m;scrollTo(0,0)}
 $('sair').onclick=()=>sai();
 function vai(v){if($('bs').disabled)return;fecha('mn');if(ed||!$('feito').hidden)novo();ve(v)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)vai(b.dataset.v)};$('eu').onclick=()=>vai('pref');$('casa').onclick=()=>vai('novo');
-function ve(v){if(v=='novo'&&!ed&&$('feito').hidden){if(store.get(chave()))somas();else limpa()}$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('pref').hidden=v!='pref';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:telaP,pref:telaPref})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
+function ve(v){if(v=='novo'&&!ed&&$('feito').hidden){if(store.get(chave()))somas();else limpa()}$('novo').hidden=v!='novo';$('hist').hidden=v!='hist';$('lix').hidden=v!='lix';$('per').hidden=v!='per';$('pref').hidden=v!='pref';$('diag').hidden=v!='diag';$('barra').hidden=v!='novo'||!$('feito').hidden;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v!='novo'){({hist,lix:lixeira,per:()=>self.telaP?.(),pref:telaPref,diag:()=>self.telaD?.()})[v]();if(Date.now()-lidoEm>30000)atualiza()}scrollTo(0,0)}
 
 /* congregacao */
 function poeCg(n){cg=n;$('cn').textContent=n||'Selecionar';pintaAbr()}
@@ -278,7 +280,7 @@ function abre(r){atual=r;$('bsal').hidden=true;$('dlg').classList.remove('dper')
 $('fechar').onclick=()=>fecha('dlg');for(const x of['dlg','sh','mn'])$(x).onclick=e=>{if(e.target==$(x))fecha(x)};
 $('bed').onclick=()=>atual.per?editaP(atual):edita(atual);
 $('bpdf').onclick=()=>pdf(atual);
-const AZUL=[4,61,96],FAZ={fontStyle:'bold',textColor:[4,61,96],fillColor:[220,233,243]},COR={acima:[196,0,26],abaixo:[240,145,0],ok:[3,139,89]},FAIXA={fontStyle:'bold',textColor:[4,61,96],fillColor:[255,200,62]},lim=t=>String(t).replace(/[^\n\x20-\xff]/g,'');
+const AZUL=[4,61,96],FAZ={fontStyle:'bold',textColor:[4,61,96],fillColor:[220,233,243]},COR={acima:[196,0,26],abaixo:[240,145,0],ok:[3,139,89]},FAIXA={fontStyle:'bold',textColor:[255,255,255],fillColor:[30,111,159]},lim=t=>String(t).replace(/[^\n\x20-\xff]/g,'');
 // folha com cabecalho, tabelas, quadro de texto e rodape, usada pelos dois relatorios
 let espia=0;
 function folha(titulo,sub,medir){const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=16,W=178,pt=[0,0,0],f={d,L,W,pt};if(espia)espia(d);
@@ -403,7 +405,7 @@ function fazModelo(t){const f=folha(t,'Congregação Cristã no Brasil'),{d,L,S}
  y+=17;campo('Atendimento',L,y,178);y+=17;
  const so=famDe(t),q=FAM.filter(x=>so?x.n==so:!x.sem).map(x=>({n:x.n,c:rgb(x.c),l:x.g.flat()}));
  if(so!='Organistas')q.push({n:'Outros',c:[123,79,214],l:['Outros Instrumentos'],dica:'Escreva quais são nas Observações'});if(temOrg(t))q.push({n:'Organistas',c:[194,24,91],l:['Total de Organistas'],junto:so!='Organistas'});if(so!='Organistas')q.push({tot:1,l:[]});
- q.push({n:'Visitantes',c:[18,165,148],l:[...(temMus(t)?['Músicos Visitantes']:[]),...(temOrg(t)?['Organistas Visitantes']:[])]});if(min)q.push({n:'Ministério / Cargos',c:[96,110,130],l:cargosDe(t).map(k=>CAR[k])});
+ q.push({n:'Visitantes',c:[90,180,224],l:[...(temMus(t)?['Músicos Visitantes']:[]),...(temOrg(t)?['Organistas Visitantes']:[])]});if(min)q.push({n:'Ministério / Cargos',c:[96,110,130],l:cargosDe(t).map(k=>CAR[k])});
  // cada quadro: titulo, linhas e folga embaixo. A coluna mais curta estica um pouco para as duas terminarem juntas
  const TT=9,FO=1.8,GA=3,AT=11,lin=z=>z.l.length+(z.dica?.35:0),fixo=c=>soma(c.map(z=>z.tot?AT:TT+FO))+(c.length-1)*GA,linhas=c=>soma(c.map(lin)),est=c=>fixo(c)+linhas(c)*6;
  let col=[[],[]];const un=[];for(const z of q)z.tot||z.junto?un[un.length-1].push(z):un.push([z]);for(const u of un)col[est(col[1])<est(col[0])?1:0].push(...u);
@@ -437,5 +439,5 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,tinha=!!sw.cont
  setTimeout(confere,2500);document.addEventListener('visibilitychange',confere);setInterval(confere,600000)}
 
 /* abertura: quem ja entrou volta direto, mesmo sem internet, e os dados sao atualizados em seguida */
-if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');TCG=JSON.parse(store.get('todas')||'[]');if(!TCG.length)TCG=IG;[REG,LIX]=['reg','lix'].map(k=>JSON.parse(store.get(k)||'[]').map(r=>({...r,igs:r.igs||[r.ig[0]],abr:r.abr||''})));INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra(v=='novo'?v:'');if(['hist','lix','per','pref'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
+if(store.get('token')){try{IG=JSON.parse(store.get('igrejas')||'[]');TCG=JSON.parse(store.get('todas')||'[]');if(!TCG.length)TCG=IG;[REG,LIX]=['reg','lix'].map(k=>JSON.parse(store.get(k)||'[]').map(r=>({...r,igs:r.igs||[r.ig[0]],abr:r.abr||''})));INT=JSON.parse(store.get('int')||'[]');SAL=JSON.parse(store.get('sal')||'[]');ORQ=JSON.parse(store.get('orq')||'[]')}catch{}usuario=store.get('usuario')||'';nome=store.get('nome')||'';let v='';try{v=sessionStorage.getItem('semel-volta')||'';sessionStorage.removeItem('semel-volta')}catch{}entra(v=='novo'?v:'');if(['hist','lix','per','pref','diag'].includes(v))document.addEventListener('DOMContentLoaded',()=>ve(v));if(v)avisa('Pronto! O SEMEL está na versão mais nova.');atualiza()}
 else $('u').value=store.get('usuario')||'';

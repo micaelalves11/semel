@@ -1,8 +1,8 @@
 // Guarda os arquivos do site para ele abrir rápido e também sem internet.
 // Quando o site pede ("confere"), compara com o GitHub. Se algo mudou, troca tudo de uma vez e avisa.
 // Os dados dos ensaios não passam por aqui.
-const CACHE = 'semel-7';
-const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'personalizado.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
+const CACHE = 'semel-8';
+const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'personalizado.js', 'diagnostico.js', 'config.js', 'logo-ccb.js', 'manifest.webmanifest',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'icons/icone-192.png'];
 const pede = a => fetch(new Request(a, { cache: 'no-cache' }));
 
